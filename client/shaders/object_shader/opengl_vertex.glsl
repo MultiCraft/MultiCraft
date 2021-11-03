@@ -1,5 +1,6 @@
 uniform mediump float fogDistance;
 
+// Metal and Vulkan pair the varyings of both stages by order, not by name
 varying lowp vec4 varColor;
 #ifdef GL_ES
 varying mediump vec2 varTexCoord;
@@ -10,6 +11,7 @@ centroid varying vec2 varTexCoord;
 // The clarity of the fog, unclamped so it interpolates as the distance does
 varying mediump float varClarity;
 varying float vIDiff;
+varying float nightRatio;
 
 #ifdef SETTINGS_UNIFORMS
 uniform float fogShadingParameter;
@@ -73,7 +75,7 @@ void main(void)
 		length((mWorldView * inVertexPosition).xyz) / fogDistance : 1.0;
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	worldPosition = (mWorld * inVertexPosition).xyz;
-	vNormal = inVertexNormal;
+	vNormal = (mWorld * vec4(inVertexNormal, 0.0)).xyz;
 #endif
 
 #if (MATERIAL_TYPE == TILE_MATERIAL_PLAIN) || (MATERIAL_TYPE == TILE_MATERIAL_PLAIN_ALPHA)
@@ -85,6 +87,7 @@ void main(void)
 		? 1.0
 		: directional_ambient(normalize(inVertexNormal));
 #endif
+	nightRatio = 0.0;
 
 #ifdef GL_ES
 	varColor = inVertexColor.bgra;
@@ -93,11 +96,12 @@ void main(void)
 #endif
 
 #ifdef ENABLE_DYNAMIC_SHADOWS
-
-	cosLight = max(0.0, dot(vNormal, -v_LightDirection));
-	float texelSize = 0.51;
-	float slopeScale = clamp(1.0 - cosLight, 0.0, 1.0);
+	vec3 nNormal = normalize(vNormal);
+	cosLight = dot(nNormal, -v_LightDirection);
+	float texelSize = 767.0 / f_textureresolution;
+	float slopeScale = clamp(1.0 - abs(cosLight), 0.0, 1.0);
 	normalOffsetScale = texelSize * slopeScale;
+	
 	if (f_timeofday < 0.2) {
 		adj_shadow_strength = f_shadow_strength * 0.5 *
 			(1.0 - mtsmoothstep(0.18, 0.2, f_timeofday));
@@ -110,6 +114,5 @@ void main(void)
 			(1.0 - mtsmoothstep(0.7, 0.8, f_timeofday));
 	}
 	f_normal_length = length(vNormal);
-
 #endif
 }
