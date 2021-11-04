@@ -460,8 +460,7 @@ void main(void)
 	vec4 col = vec4(color.rgb, base.a);
 
 	col.rgb *= varColor.rgb;
-
-	col.rgb *= emissiveColor.rgb * vIDiff;
+	col.rgb *= vIDiff;
 
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	float shadow_int = 0.0;

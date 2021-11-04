@@ -1,5 +1,8 @@
 uniform mediump float fogDistance;
 
+uniform vec3 dayLight;
+uniform vec4 emissiveColor;
+
 // Metal and Vulkan pair the varyings of both stages by order, not by name
 varying lowp vec4 varColor;
 #ifdef GL_ES
@@ -36,6 +39,8 @@ const float fogShadingParameter = 1.0 / (1.0 - fogStart);
 	varying vec3 vNormal;
 	varying vec3 worldPosition;
 #endif
+// Color of the light emitted by the light sources
+const vec3 artificialLight = vec3(1.04, 1.04, 1.04);
 #ifdef ENABLE_DYNAMIC_SHADOWS
 // custom smoothstep implementation because it's not defined in glsl1.2
 // https://docs.gl/sl4/smoothstep
@@ -87,13 +92,29 @@ void main(void)
 		? 1.0
 		: directional_ambient(normalize(inVertexNormal));
 #endif
-	nightRatio = 0.0;
 
 #ifdef GL_ES
-	varColor = inVertexColor.bgra;
+	vec4 color = inVertexColor.bgra;
 #else
-	varColor = inVertexColor;
+	vec4 color = inVertexColor;
 #endif
+
+	color *= emissiveColor;
+
+	// The alpha gives the ratio of sunlight in the incoming light.
+	nightRatio = 1.0 - color.a;
+	color.rgb = color.rgb * (color.a * dayLight.rgb +
+		nightRatio * artificialLight.rgb) * 2.0;
+	color.a = 1.0;
+
+	// Emphase blue a bit in darker places
+	// See C++ implementation in mapblock_mesh.cpp final_color_blend()
+	float brightness = (color.r + color.g + color.b) / 3.0;
+	color.b += max(0.0, 0.021 - abs(0.2 * brightness - 0.021) +
+		0.07 * brightness);
+
+	varColor = clamp(color, 0.0, 1.0);
+
 
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	vec3 nNormal = normalize(vNormal);
