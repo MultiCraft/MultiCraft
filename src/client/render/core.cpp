@@ -106,7 +106,7 @@ void RenderingCore::drawHUD()
 {
 	if (show_hud && draw_crosshair)
 		hud->drawCrosshair();
-	
+
 	hud->drawLuaElements(camera->getOffset(), show_hud);
 
 	if (show_hud) {
