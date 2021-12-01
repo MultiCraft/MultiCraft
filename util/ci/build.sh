@@ -1,7 +1,7 @@
 #! /bin/bash -e
 
-mkdir cmakebuild
-cd cmakebuild
+mkdir build
+cd build
 cmake -DCMAKE_BUILD_TYPE=Debug \
 	-DUSE_SDL=ON \
 	-DIRRLICHT_SOURCE_DIR="../deps/Irrlicht" \

@@ -1,7 +1,7 @@
 #! /bin/bash -eu
 
-mkdir -p cmakebuild
-cd cmakebuild
+mkdir -p build
+cd build
 cmake -DCMAKE_BUILD_TYPE=Debug \
 	-DUSE_SDL=ON \
 	-DIRRLICHT_SOURCE_DIR="../deps/Irrlicht" \
@@ -14,6 +14,6 @@ make GenerateVersion
 cd ..
 
 ./util/ci/run-clang-tidy.py \
-	-clang-tidy-binary=clang-tidy-11 -p cmakebuild \
+	-clang-tidy-binary=clang-tidy-11 -p build \
 	-quiet -config="$(cat .clang-tidy)" \
 	'src/.*'

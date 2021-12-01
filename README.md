@@ -416,8 +416,8 @@ git clone --depth 1 https://github.com/minetest/minetest_game.git games/minetest
 #### Build
 
 ```bash
-mkdir cmakebuild
-cd cmakebuild
+mkdir build
+cd build
 
 cmake .. \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14 \
