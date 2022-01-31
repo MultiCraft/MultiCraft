@@ -941,7 +941,7 @@ ShaderInfo ShaderSource::generateShader(const std::string &name,
 		<< "," << light[6] << ")\n";
 	shaders_header << "#define LIGHT_SCALE " << light[7] << "\n";
 
-	if (false && g_settings->getBool("enable_dynamic_shadows")) {
+	if (g_settings->getBool("enable_dynamic_shadows")) {
 		shaders_header << "#define ENABLE_DYNAMIC_SHADOWS 1\n";
 		if (g_settings->getBool("shadow_map_color"))
 			shaders_header << "#define COLORED_SHADOWS 1\n";
