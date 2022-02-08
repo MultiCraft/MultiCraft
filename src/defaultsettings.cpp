@@ -423,7 +423,7 @@ void set_default_settings()
 	settings->setDefault("time_speed", "72");
 	settings->setDefault("world_start_time", "6125");
 	settings->setDefault("server_unload_unused_data_timeout", "29");
-	settings->setDefault("max_objects_per_block", "64");
+	settings->setDefault("max_objects_per_block", "256");
 	settings->setDefault("server_map_save_interval", "5.3");
 	settings->setDefault("chat_message_max_size", "500");
 	settings->setDefault("chat_message_limit_per_10sec", "5.0");
@@ -550,7 +550,7 @@ void set_default_settings()
 	if (memoryMax < 4) {
 		settings->setDefault("fps_max_unfocused", "10");
 		settings->setDefault("smooth_lighting", "false");
-		settings->setDefault("max_objects_per_block", "16");
+		settings->setDefault("max_objects_per_block", "32");
 		settings->setDefault("dedicated_server_step", "0.2");
 		settings->setDefault("abm_interval", "2.0");
 		settings->setDefault("nodetimer_interval", "0.4");
@@ -602,7 +602,7 @@ void set_default_settings()
 		settings->setDefault("viewing_range", "60");
 		settings->setDefault("active_object_send_range_blocks", "2");
 		settings->setDefault("active_block_range", "2");
-		settings->setDefault("max_objects_per_block", "32");
+		settings->setDefault("max_objects_per_block", "64");
 		settings->setDefault("max_block_generate_distance", "3");
 	} else {
 		// high settings
@@ -611,6 +611,7 @@ void set_default_settings()
 		settings->setDefault("viewing_range", "120");
 		settings->setDefault("active_object_send_range_blocks", "4");
 		settings->setDefault("active_block_range", "3");
+		settings->setDefault("max_objects_per_block", "128");
 		settings->setDefault("max_block_generate_distance", "5");
 
 		// enable visual shader effects
