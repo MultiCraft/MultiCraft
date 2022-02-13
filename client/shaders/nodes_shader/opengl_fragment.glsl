@@ -579,8 +579,6 @@ void main(void)
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	// reflected filtered sunlight/moonlight
 	col.rgb += (1.0 - adjusted_night_ratio) * dayLight * shadow_color * shadow_int;
-	// col.r = 0.5 * clamp(getPenumbraRadius(ShadowMapSampler, posLightSpace.xy, posLightSpace.z, 1.0) / SOFTSHADOWRADIUS, 0.0, 1.0) + 0.5 * col.r;
-	// col.r = adjusted_night_ratio; // debug night ratio adjustment
 #endif
 
 #ifdef SETTINGS_UNIFORMS
