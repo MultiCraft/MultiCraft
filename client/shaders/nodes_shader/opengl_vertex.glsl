@@ -34,6 +34,7 @@ const float fogShadingParameter = 1.0 / (1.0 - fogStart);
 	uniform float f_textureresolution;
 	uniform mat4 m_ShadowViewProj;
 	uniform float f_shadowfar;
+	uniform vec3 eyePosition;
 	uniform float f_shadow_strength;
 	uniform float f_timeofday;
 	varying float cosLight;
@@ -47,6 +48,8 @@ const float fogShadingParameter = 1.0 / (1.0 - fogStart);
 
 // Color of the light emitted by the light sources.
 const vec3 artificialLight = vec3(1.04, 1.04, 1.04);
+const float bias0 = 0.9;
+const float bias1 = 1.0 - bias0;
 
 #ifdef ENABLE_DYNAMIC_SHADOWS
 // custom smoothstep implementation because it's not defined in glsl1.2
@@ -214,10 +217,20 @@ void main(void)
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	vec3 nNormal = normalize(vNormal);
 	cosLight = dot(nNormal, -v_LightDirection);
-	float texelSize = 767.0 / f_textureresolution;
-	float slopeScale = clamp(1.0 - abs(cosLight), 0.0, 1.0);
-	normalOffsetScale = texelSize * slopeScale;
 	
+	// Calculate normal offset scale based on the texel size adjusted for 
+	// curvature of the SM texture. This code must be change together with
+	// getPerspectiveFactor or any light-space transformation.
+	vec3 eyeToVertex = worldPosition - eyePosition + cameraOffset;
+	// Distance from the vertex to the player
+	float distanceToPlayer = length(eyeToVertex - v_LightDirection * dot(eyeToVertex, v_LightDirection)) / f_shadowfar;
+	// perspective factor estimation according to the 
+	float perspectiveFactor = distanceToPlayer * bias0 + bias1;
+	float texelSize = f_shadowfar * perspectiveFactor * perspectiveFactor /
+			(f_textureresolution * bias1  - perspectiveFactor * bias0);
+	float slopeScale = clamp(pow(1.0 - cosLight*cosLight, 0.5), 0.0, 1.0);
+	normalOffsetScale = texelSize * slopeScale;
+
 	if (f_timeofday < 0.2) {
 		adj_shadow_strength = f_shadow_strength * 0.5 *
 			(1.0 - mtsmoothstep(0.18, 0.2, f_timeofday));
