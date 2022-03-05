@@ -27,6 +27,7 @@ core.features = {
 	bidi_text_supported = true,
 	themed_scrollbar_hide_arrows = true,
 	camera_runtime_settings = true,
+	get_sky_as_table = true,
 }
 
 function core.has_feature(arg)
