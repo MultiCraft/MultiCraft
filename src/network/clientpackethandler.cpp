@@ -1741,3 +1741,11 @@ void Client::handleCommand_MinimapModes(NetworkPacket *pkt)
 			showMinimap(m_minimap->getModeDef().type != MINIMAP_TYPE_OFF);
 	}
 }
+
+void Client::handleCommand_SetLighting(NetworkPacket *pkt)
+{
+	Lighting& lighting = m_env.getLocalPlayer()->getLighting();
+
+	if (pkt->getRemainingBytes() >= 4)
+		*pkt >> lighting.shadow_intensity;
+}
