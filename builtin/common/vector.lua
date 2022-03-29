@@ -9,10 +9,8 @@ local setmetatable = setmetatable
 local floor = math.floor
 local min, max, pi = math.min, math.max, math.pi
 
-vector = {}
-
-local metatable = {}
-vector.metatable = metatable
+-- vector.metatable is set by C++.
+local metatable = vector.metatable
 
 local xyz = {"x", "y", "z"}
 
