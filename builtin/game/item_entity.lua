@@ -94,11 +94,12 @@ core.register_entity(":__builtin:item", {
 		local def = core.registered_items[itemname]
 		local light = def and def.light_source or 0
 
+		local size_bias = 1e-3 * math.random() -- small random bias to counter Z-fighting
 		self.object:set_properties({
 			is_visible = true,
 			visual = "wielditem",
 			textures = {itemname},
-			visual_size = {x = size, y = size},
+			visual_size = {x = size + size_bias, y = size + size_bias},
 			collisionbox = {-size, -size, -size, size, size, size},
 			automatic_rotate = pi * 0.5 * 0.15 / size,
 			wield_item = self.itemstring,
