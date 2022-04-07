@@ -141,7 +141,7 @@ public:
 	// Collects the visible mesh buffers into m_drawbufs_solid/transparent.
 	// Called once per frame from the solid render pass.
 	void updateDrawBufs(video::IVideoDriver *driver);
-	void updateDrawListShadow(const v3f &shadow_light_pos, const v3f &shadow_light_dir, float shadow_range);
+	void updateDrawListShadow(v3f shadow_light_pos, v3f shadow_light_dir, float radius, float length);
 	void renderMap(video::IVideoDriver* driver, s32 pass);
 
 	void renderMapShadows(video::IVideoDriver *driver,
