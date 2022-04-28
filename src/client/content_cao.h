@@ -177,7 +177,7 @@ public:
 
 	v3f getLightPos() const override;
 
-	const bool isImmortal();
+	bool isImmortal() const;
 
 	inline const ObjectProperties &getProperties() const { return m_prop; }
 
