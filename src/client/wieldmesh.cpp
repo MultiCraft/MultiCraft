@@ -477,6 +477,10 @@ void WieldMeshSceneNode::buildMesh(const ItemStack &item, Client *client, bool c
 			material.setFlag(video::EMF_BILINEAR_FILTER, m_bilinear_filter);
 			material.setFlag(video::EMF_TRILINEAR_FILTER, m_trilinear_filter);
 		}
+
+		// initialize the color
+		if (!m_lighting)
+			setColor(video::SColor(0xFFFFFFFF));
 		return;
 	} else {
 		const std::string &inventory_image = item.getInventoryImage(idef);
@@ -490,6 +494,10 @@ void WieldMeshSceneNode::buildMesh(const ItemStack &item, Client *client, bool c
 		m_colors.emplace_back();
 		// overlay is white, if present
 		m_colors.emplace_back(true, video::SColor(0xFFFFFFFF));
+
+		// initialize the color
+		if (!m_lighting)
+			setColor(video::SColor(0xFFFFFFFF));
 		return;
 	}
 
