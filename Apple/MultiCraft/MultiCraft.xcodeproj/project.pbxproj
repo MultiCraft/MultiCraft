@@ -168,6 +168,7 @@
 		84F20DB725D527D8009562A9 /* c_converter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20DB025D527D8009562A9 /* c_converter.cpp */; };
 		84F20DB825D527D8009562A9 /* c_types.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20DB125D527D8009562A9 /* c_types.cpp */; };
 		84F20DB925D527D8009562A9 /* c_internal.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20DB425D527D8009562A9 /* c_internal.cpp */; };
+		84F20DC125D5560000A1B2C3 /* c_packer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20DC225D5560000A1B2C3 /* c_packer.cpp */; };
 		84F20DD725D52812009562A9 /* s_async.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20DBA25D52811009562A9 /* s_async.cpp */; };
 		84F20DD825D52812009562A9 /* s_nodemeta.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20DBB25D52811009562A9 /* s_nodemeta.cpp */; };
 		84F20DD925D52812009562A9 /* s_env.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20DBD25D52811009562A9 /* s_env.cpp */; };
@@ -656,6 +657,8 @@
 		84F20DB225D527D8009562A9 /* c_types.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = c_types.h; path = ../../../src/script/common/c_types.h; sourceTree = "<group>"; };
 		84F20DB325D527D8009562A9 /* helper.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = helper.h; path = ../../../src/script/common/helper.h; sourceTree = "<group>"; };
 		84F20DB425D527D8009562A9 /* c_internal.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = c_internal.cpp; path = ../../../src/script/common/c_internal.cpp; sourceTree = "<group>"; };
+		84F20DC225D5560000A1B2C3 /* c_packer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = c_packer.cpp; path = ../../../src/script/common/c_packer.cpp; sourceTree = "<group>"; };
+		84F20DC325D5560000A1B2C3 /* c_packer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = c_packer.h; path = ../../../src/script/common/c_packer.h; sourceTree = "<group>"; };
 		84F20DBA25D52811009562A9 /* s_async.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = s_async.cpp; path = ../../../src/script/cpp_api/s_async.cpp; sourceTree = "<group>"; };
 		84F20DBB25D52811009562A9 /* s_nodemeta.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = s_nodemeta.cpp; path = ../../../src/script/cpp_api/s_nodemeta.cpp; sourceTree = "<group>"; };
 		84F20DBC25D52811009562A9 /* s_client.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = s_client.h; path = ../../../src/script/cpp_api/s_client.h; sourceTree = "<group>"; };
@@ -1587,6 +1590,8 @@
 				84F20DAF25D527D8009562A9 /* c_converter.h */,
 				84F20DB425D527D8009562A9 /* c_internal.cpp */,
 				84F20DAE25D527D8009562A9 /* c_internal.h */,
+				84F20DC225D5560000A1B2C3 /* c_packer.cpp */,
+				84F20DC325D5560000A1B2C3 /* c_packer.h */,
 				84F20DB125D527D8009562A9 /* c_types.cpp */,
 				84F20DB225D527D8009562A9 /* c_types.h */,
 				84F20DAB25D527D8009562A9 /* helper.cpp */,
@@ -1956,6 +1961,7 @@
 				84135C1B25D526D700CA4DCF /* hud.cpp in Sources */,
 				84F20DDD25D52812009562A9 /* s_inventory.cpp in Sources */,
 				84F20DB925D527D8009562A9 /* c_internal.cpp in Sources */,
+				84F20DC125D5560000A1B2C3 /* c_packer.cpp in Sources */,
 				84135B6E25D5264B00CA4DCF /* object_properties.cpp in Sources */,
 				84F20DAA25D527C5009562A9 /* networkpacket.cpp in Sources */,
 				84135C1025D526D700CA4DCF /* tile.cpp in Sources */,
