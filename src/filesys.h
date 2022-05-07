@@ -64,6 +64,11 @@ bool IsDir(const std::string &path);
 // Size of a regular file, found without opening it
 bool GetFileSize(const std::string &path, std::uint64_t &size);
 
+inline bool IsFile(const std::string &path)
+{
+	return PathExists(path) && !IsDir(path);
+}
+
 bool IsDirDelimiter(char c);
 
 // Only pass full paths to this one. True on success.

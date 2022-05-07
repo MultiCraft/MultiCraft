@@ -242,6 +242,7 @@
 		46B2A7C1B46A329E52DE3C11 /* shadowsshadercallbacks.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A1E1163C525745119547B73 /* shadowsshadercallbacks.cpp */; };
 		84F20EB025D528D7009562A9 /* subgames.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EA825D528D6009562A9 /* subgames.cpp */; };
 		84F20EB225D528D7009562A9 /* mods.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EAE25D528D7009562A9 /* mods.cpp */; };
+		84F20DC425D5560000A1B2C3 /* mod_configuration.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20DC525D5560000A1B2C3 /* mod_configuration.cpp */; };
 		84F20EB325D528D7009562A9 /* content.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EAF25D528D7009562A9 /* content.cpp */; };
 		84F20EC425D528EC009562A9 /* database.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EB725D528EB009562A9 /* database.cpp */; };
 		84F20EC525D528EC009562A9 /* database-files.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EBD25D528EB009562A9 /* database-files.cpp */; };
@@ -815,6 +816,8 @@
 		84F20EAA25D528D6009562A9 /* mods.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = mods.h; path = ../../../src/content/mods.h; sourceTree = "<group>"; };
 		84F20EAC25D528D7009562A9 /* content.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = content.h; path = ../../../src/content/content.h; sourceTree = "<group>"; };
 		84F20EAE25D528D7009562A9 /* mods.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = mods.cpp; path = ../../../src/content/mods.cpp; sourceTree = "<group>"; };
+		84F20DC525D5560000A1B2C3 /* mod_configuration.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = mod_configuration.cpp; path = ../../../src/content/mod_configuration.cpp; sourceTree = "<group>"; };
+		84F20DC625D5560000A1B2C3 /* mod_configuration.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = mod_configuration.h; path = ../../../src/content/mod_configuration.h; sourceTree = "<group>"; };
 		84F20EAF25D528D7009562A9 /* content.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = content.cpp; path = ../../../src/content/content.cpp; sourceTree = "<group>"; };
 		84F20EB425D528EB009562A9 /* database-files.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "database-files.h"; path = "../../../src/database/database-files.h"; sourceTree = "<group>"; };
 		84F20EB725D528EB009562A9 /* database.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = database.cpp; path = ../../../src/database/database.cpp; sourceTree = "<group>"; };
@@ -1028,6 +1031,8 @@
 				84F20EAF25D528D7009562A9 /* content.cpp */,
 				84F20EAC25D528D7009562A9 /* content.h */,
 				84F20EAE25D528D7009562A9 /* mods.cpp */,
+				84F20DC525D5560000A1B2C3 /* mod_configuration.cpp */,
+				84F20DC625D5560000A1B2C3 /* mod_configuration.h */,
 				84F20EAA25D528D6009562A9 /* mods.h */,
 				84F20EA825D528D6009562A9 /* subgames.cpp */,
 				84F20EA925D528D6009562A9 /* subgames.h */,
@@ -2089,6 +2094,7 @@
 				84135C2D25D526D700CA4DCF /* wieldmesh.cpp in Sources */,
 				84135C2725D526D700CA4DCF /* content_cso.cpp in Sources */,
 				84F20EB225D528D7009562A9 /* mods.cpp in Sources */,
+				84F20DC425D5560000A1B2C3 /* mod_configuration.cpp in Sources */,
 				84F20E2C25D5282A009562A9 /* l_metadata.cpp in Sources */,
 				84F20E3025D5282A009562A9 /* l_util.cpp in Sources */,
 				84F20F4A25D52975009562A9 /* mg_schematic.cpp in Sources */,
