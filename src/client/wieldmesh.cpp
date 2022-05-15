@@ -401,6 +401,9 @@ void WieldMeshSceneNode::buildMesh(const ItemStack &item, Client *client, bool c
 		m_colors.emplace_back();
 		// overlay is white, if present
 		m_colors.emplace_back(true, video::SColor(0xFFFFFFFF));
+		// initialize the color
+		if (!m_lighting)
+			setColor(video::SColor(0xFFFFFFFF));
 		return;
 	}
 
