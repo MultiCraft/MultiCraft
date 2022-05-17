@@ -203,7 +203,7 @@ void GUIKeyChangeMenu::regenerateGui(v2u32 screensize)
 	{
 		core::rect<s32> rect(0, 0, 795 * s, 35 * s);
 		rect += topleft + v2s32(60 * s, 15 * s);
-		//const wchar_t *text = wgettext("Keybindings. (If this menu screws up, remove stuff from multicraft.conf)");
+		//const wchar_t *text = wgettext("Keybindings.");
 		const wchar_t *text = wgettext("Change Keys");
 		gui::IGUIStaticText *t = Environment->addStaticText(text,
 								   rect, false, true, this, -1);
