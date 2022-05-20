@@ -53,7 +53,8 @@ static const char *setting_names[] = {
 
 Camera::Camera(MapDrawControl &draw_control, Client *client, RenderingEngine *rendering_engine):
 	m_draw_control(draw_control),
-	m_client(client)
+	m_client(client),
+	m_player_light_color(0xFFFFFFFF)
 {
 	auto smgr = rendering_engine->get_scene_manager();
 	// note: making the camera node a child of the player node
@@ -189,8 +190,11 @@ void Camera::step(f32 dtime)
 	bool was_under_zero = m_wield_change_timer < 0;
 	m_wield_change_timer = MYMIN(m_wield_change_timer + dtime, 0.125);
 
-	if (m_wield_change_timer >= 0 && was_under_zero)
+	if (m_wield_change_timer >= 0 && was_under_zero) {
 		m_wieldnode->setItem(m_wield_item_next, m_client);
+		m_wieldnode->setNodeLightColor(
+				itemLightColor(m_player_light_color, m_wield_item_next, m_client));
+	}
 
 	if (m_view_bobbing_state != 0)
 	{
@@ -591,8 +595,9 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 	m_wieldnode->setPosition(wield_position);
 	m_wieldnode->setRotation(wield_rotation);
 
+	m_player_light_color = player->light_color;
 	m_wieldnode->setNodeLightColor(
-			itemLightColor(player->light_color, m_wield_item_next, m_client));
+			itemLightColor(m_player_light_color, m_wield_item_next, m_client));
 
 	const InventoryList *offhand_list = player->inventory.getList("offhand");
 	ItemStack offhand_item = offhand_list ? offhand_list->getItem(0) : ItemStack();
