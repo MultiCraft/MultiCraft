@@ -47,6 +47,7 @@ const float fogShadingParameter = 1.0 / (1.0 - fogStart);
 	varying vec3 worldPosition;
 	varying float nightRatio;
 	varying vec3 shadow_position;
+	varying float perspective_factor;
 #endif
 
 // Color of the light emitted by the light sources.
@@ -273,6 +274,7 @@ void main(void)
 
 		shadow_position = applyPerspectiveDistortion(m_ShadowViewProj * mWorld * (inVertexPosition + vec4(normalOffsetScale * nNormal, 0.0))).xyz;
 		shadow_position.z -= z_bias;
+		perspective_factor = pFactor;
 
 		if (f_timeofday < 0.2) {
 			adj_shadow_strength = f_shadow_strength * 0.5 *
