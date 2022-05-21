@@ -1674,7 +1674,7 @@ bool GUIChatConsole::hasFocus()
 	if (Environment->hasFocus(m_vscrollbar))
 		return true;
 
-	const core::list<gui::IGUIElement*> &children = m_vscrollbar->getChildren();
+	const std::list<gui::IGUIElement*> &children = m_vscrollbar->getChildren();
 
 	for (gui::IGUIElement *it : children) {
 		if (Environment->hasFocus(it))

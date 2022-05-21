@@ -50,7 +50,6 @@ public:
 	void drawCursor();
 #endif
 	void quitMenu();
-	void removeChildren();
 
 	virtual void regenerateGui(v2u32 screensize) {};
 	virtual void drawMenu() {};

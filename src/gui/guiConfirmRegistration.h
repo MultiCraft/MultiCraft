@@ -37,8 +37,6 @@ public:
 			bool *aborted, ISimpleTextureSource *tsrc,
 			ISoundManager *sound_manager);
 	~GUIConfirmRegistration();
-
-	void removeChildren();
 	/*
 		Remove and re-add (or reposition) stuff
 	*/

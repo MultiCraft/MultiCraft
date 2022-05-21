@@ -48,7 +48,6 @@ public:
 			ISoundManager *sound_manager, bool main_menu = false);
 	~GUIKeyChangeMenu();
 
-	void removeChildren();
 	/*
 	 Remove and re-add (or reposition) stuff
 	 */
