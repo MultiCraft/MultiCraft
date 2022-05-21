@@ -38,6 +38,7 @@
 #include <map>
 #include "util/container.h"
 #include "util/enriched_string.h"
+#include "util/basic_macros.h"
 #include FT_FREETYPE_H
 #include FT_OUTLINE_H
 #include FT_GLYPH_H
@@ -90,18 +91,6 @@ namespace gui
 		size_t face_index;
 		u32 start;
 		u32 length;
-	};
-
-	//! Class to assist in deleting glyphs.
-	class CGUITTAssistDelete
-	{
-		public:
-			template <class T, typename TAlloc>
-			static void Delete(core::array<T, TAlloc>& a)
-			{
-				TAlloc allocator;
-				allocator.deallocate(a.pointer());
-			}
 	};
 
 	//! Structure representing a single TrueType glyph.
