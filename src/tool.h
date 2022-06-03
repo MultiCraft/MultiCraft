@@ -143,5 +143,6 @@ PunchDamageResult getPunchDamage(
 		u16 initial_wear = 0
 );
 
+u32 calculateResultWear(const u32 uses, const u16 initial_wear);
 f32 getToolRange(const ItemStack &wielded_item, const ItemStack &hand_item,
 		IItemDefManager *itemdef_manager);
