@@ -264,7 +264,6 @@
 		84F20F1225D52958009562A9 /* guiBox.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EEC25D52957009562A9 /* guiBox.cpp */; };
 		84F20F1425D52958009562A9 /* guiKeyChangeMenu.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EF125D52957009562A9 /* guiKeyChangeMenu.cpp */; };
 		84F20F1525D52958009562A9 /* guiButtonImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EF225D52957009562A9 /* guiButtonImage.cpp */; };
-		84F20F1625D52958009562A9 /* guiConfirmRegistration.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EF325D52957009562A9 /* guiConfirmRegistration.cpp */; };
 		84F20F1725D52958009562A9 /* guiPathSelectMenu.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EF525D52957009562A9 /* guiPathSelectMenu.cpp */; };
 		84F20F1825D52958009562A9 /* guiScrollContainer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EF625D52957009562A9 /* guiScrollContainer.cpp */; };
 		84F20F1925D52958009562A9 /* guiTable.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EF725D52957009562A9 /* guiTable.cpp */; };
@@ -832,7 +831,6 @@
 		84F20ECF25D52955009562A9 /* guiFormSpecMenu.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiFormSpecMenu.cpp; path = ../../../src/gui/guiFormSpecMenu.cpp; sourceTree = "<group>"; };
 		84F20ED125D52955009562A9 /* guiButtonImage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiButtonImage.h; path = ../../../src/gui/guiButtonImage.h; sourceTree = "<group>"; };
 		84F20ED225D52955009562A9 /* profilergraph.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = profilergraph.cpp; path = ../../../src/gui/profilergraph.cpp; sourceTree = "<group>"; };
-		84F20ED325D52955009562A9 /* guiConfirmRegistration.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiConfirmRegistration.h; path = ../../../src/gui/guiConfirmRegistration.h; sourceTree = "<group>"; };
 		84F20ED525D52955009562A9 /* guiSkin.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiSkin.cpp; path = ../../../src/gui/guiSkin.cpp; sourceTree = "<group>"; };
 		84F20ED625D52955009562A9 /* guiBackgroundImage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiBackgroundImage.h; path = ../../../src/gui/guiBackgroundImage.h; sourceTree = "<group>"; };
 		84F20ED725D52955009562A9 /* guiChatConsole.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiChatConsole.h; path = ../../../src/gui/guiChatConsole.h; sourceTree = "<group>"; };
@@ -861,7 +859,6 @@
 		84F20EF025D52957009562A9 /* guiButtonItemImage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiButtonItemImage.h; path = ../../../src/gui/guiButtonItemImage.h; sourceTree = "<group>"; };
 		84F20EF125D52957009562A9 /* guiKeyChangeMenu.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiKeyChangeMenu.cpp; path = ../../../src/gui/guiKeyChangeMenu.cpp; sourceTree = "<group>"; };
 		84F20EF225D52957009562A9 /* guiButtonImage.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiButtonImage.cpp; path = ../../../src/gui/guiButtonImage.cpp; sourceTree = "<group>"; };
-		84F20EF325D52957009562A9 /* guiConfirmRegistration.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiConfirmRegistration.cpp; path = ../../../src/gui/guiConfirmRegistration.cpp; sourceTree = "<group>"; };
 		84F20EF425D52957009562A9 /* guiItemImage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiItemImage.h; path = ../../../src/gui/guiItemImage.h; sourceTree = "<group>"; };
 		84F20EF525D52957009562A9 /* guiPathSelectMenu.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiPathSelectMenu.cpp; path = ../../../src/gui/guiPathSelectMenu.cpp; sourceTree = "<group>"; };
 		84F20EF625D52957009562A9 /* guiScrollContainer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiScrollContainer.cpp; path = ../../../src/gui/guiScrollContainer.cpp; sourceTree = "<group>"; };
@@ -1070,8 +1067,6 @@
 				84F20EF025D52957009562A9 /* guiButtonItemImage.h */,
 				84F20EFE25D52958009562A9 /* guiChatConsole.cpp */,
 				84F20ED725D52955009562A9 /* guiChatConsole.h */,
-				84F20EF325D52957009562A9 /* guiConfirmRegistration.cpp */,
-				84F20ED325D52955009562A9 /* guiConfirmRegistration.h */,
 				84FD8E3026A0B01D00EF2BFA /* guiEditBox.cpp */,
 				84FD8E2F26A0B01D00EF2BFA /* guiEditBox.h */,
 				84F20ECB25D52954009562A9 /* guiEditBoxWithScrollbar.cpp */,
@@ -1971,7 +1966,6 @@
 				84135B6625D5264B00CA4DCF /* content_mapnode.cpp in Sources */,
 				84A1F9BD252E617D00000717 /* scripting_server.cpp in Sources */,
 				84135C2225D526D700CA4DCF /* keycode.cpp in Sources */,
-				84F20F1625D52958009562A9 /* guiConfirmRegistration.cpp in Sources */,
 				84135C1925D526D700CA4DCF /* sky.cpp in Sources */,
 				84F20F4825D52975009562A9 /* treegen.cpp in Sources */,
 				84F20F1225D52958009562A9 /* guiBox.cpp in Sources */,

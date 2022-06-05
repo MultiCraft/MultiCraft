@@ -85,6 +85,9 @@ KevDoy, An0n3m0us:
 appgurueu:
   textures/base/pack/server_incompatible.png
 
+SmallJoker
+  textures/base/pack/server_favorite_delete.png (based on server_favorite.png)
+
 License of Minetest source code
 -------------------------------
 
