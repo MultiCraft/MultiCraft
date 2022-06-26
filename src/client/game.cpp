@@ -2093,7 +2093,7 @@ void Game::processKeyInput()
 		if (client->modsLoaded())
 			openConsole(core::clamp(g_settings->getFloat("console_message_height"), 0.1f, 1.0f), L".");
 		else
-			m_game_ui->showStatusText(wgettext("Client side scripting is disabled"));
+			m_game_ui->showTranslatedStatusText("Client side scripting is disabled");
 	} else if (wasKeyDown(KeyType::CONSOLE)) {
 		openConsole(core::clamp(g_settings->getFloat("console_height"), 0.1f, 1.0f));
 	} else if (wasKeyDown(KeyType::FREEMOVE)) {
