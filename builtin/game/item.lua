@@ -3,14 +3,14 @@
 local builtin_shared = ...
 
 local floor, random = math.floor, math.random
-local vnew = vector.new
+local vcopy = vector.copy
 local tcopy = table.copy
 
 local function copy_pointed_thing(pointed_thing)
 	return {
 		type  = pointed_thing.type,
-		above = vnew(pointed_thing.above),
-		under = vnew(pointed_thing.under),
+		above = vcopy(pointed_thing.above),
+		under = vcopy(pointed_thing.under),
 		ref   = pointed_thing.ref,
 	}
 end
@@ -411,7 +411,7 @@ function core.node_punch(pos, node, puncher, pointed_thing)
 	-- Run script hook
 	for _, callback in ipairs(core.registered_on_punchnodes) do
 		-- Copy pos and node because callback can modify them
-		local pos_copy = vnew(pos)
+		local pos_copy = vcopy(pos)
 		local node_copy = {name=node.name, param1=node.param1, param2=node.param2}
 		local pointed_thing_copy = pointed_thing and copy_pointed_thing(pointed_thing) or nil
 		callback(pos_copy, node_copy, puncher, pointed_thing_copy)
