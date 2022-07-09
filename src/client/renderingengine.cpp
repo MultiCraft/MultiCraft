@@ -126,8 +126,8 @@ RenderingEngine::RenderingEngine(IEventReceiver *receiver)
 	// Resolution selection
 	bool fullscreen = g_settings->getBool("fullscreen");
 #if defined(__MACH__) && defined(__APPLE__) && !defined(__IOS__)
-	u16 screen_w = g_settings->getU16("screen_w");
-	u16 screen_h = g_settings->getU16("screen_h");
+	u16 screen_w = std::max<u16>(g_settings->getU16("screen_w"), 1);
+	u16 screen_h = std::max<u16>(g_settings->getU16("screen_h"), 1);
 #elif defined(__ANDROID__) || defined(__IOS__)
 	fullscreen = true;
 	u16 screen_w = 0;
@@ -1010,7 +1010,7 @@ static float calcDisplayDensity(irr::video::IVideoDriver *driver)
 float RenderingEngine::getDisplayDensity()
 {
 	static float cached_display_density = calcDisplayDensity(get_video_driver());
-	return cached_display_density * g_settings->getFloat("display_density_factor");
+	return std::max(cached_display_density * g_settings->getFloat("display_density_factor"), 0.5f);
 }
 
 #elif defined(_WIN32)
@@ -1038,14 +1038,15 @@ float RenderingEngine::getDisplayDensity()
 		display_density = calcDisplayDensity(get_video_driver());
 		cached = true;
 	}
-	return display_density * g_settings->getFloat("display_density_factor");
+	return std::max(display_density * g_settings->getFloat("display_density_factor"), 0.5f);
 }
 
 #elif !defined(__APPLE__)
 
 float RenderingEngine::getDisplayDensity()
 {
-	return (g_settings->getFloat("screen_dpi") / 96.0) * g_settings->getFloat("display_density_factor");
+	return std::max(g_settings->getFloat("screen_dpi") / 96.0f *
+		g_settings->getFloat("display_density_factor"), 0.5f);
 }
 
 #endif
