@@ -475,7 +475,7 @@ bool GUIKeyChangeMenu::OnEvent(const SEvent& event)
 		{
 			const std::string sound = g_settings->get("btn_press_sound");
 			if (!sound.empty())
-				m_sound_manager->playSound(sound, false, 1.0f);
+				m_sound_manager->playSound(SimpleSoundSpec(sound, 1.0f));
 		}
 		if (event.GUIEvent.EventType == gui::EGET_BUTTON_CLICKED)
 		{

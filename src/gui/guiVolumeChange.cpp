@@ -201,7 +201,7 @@ bool GUIVolumeChange::OnEvent(const SEvent& event)
 			if (event.GUIEvent.Caller->getID() == ID_soundExitButton) {
 				const std::string sound = g_settings->get("btn_press_sound");
 				if (!sound.empty())
-					m_sound_manager->playSound(sound, false, 1.0f);
+					m_sound_manager->playSound(SimpleSoundSpec(sound, 1.0f));
 				saveSettingsAndQuit();
 				return true;
 			}

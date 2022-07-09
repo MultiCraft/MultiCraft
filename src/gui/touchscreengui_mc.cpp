@@ -1619,5 +1619,5 @@ void TouchScreenGUI::wakeUpInputhandler()
 void TouchScreenGUI::playSound()
 {
 	if (m_sound_manager && !m_press_sound.empty())
-		m_sound_manager->playSound(m_press_sound, false, 1.0f);
+		m_sound_manager->playSound(SimpleSoundSpec(m_press_sound, 1.0f));
 }

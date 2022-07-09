@@ -102,7 +102,7 @@ bool GUIScrollBar::OnEvent(const SEvent &event)
 					setPos(scroll_pos + small_step);
 
 				if (!m_sound.empty() && m_sound_manager)
-					m_sound_manager->playSound(m_sound, false, 1.0f);
+					m_sound_manager->playSound(SimpleSoundSpec(m_sound, 1.0f));
 
 				SEvent e;
 				e.EventType = EET_GUI_EVENT;
