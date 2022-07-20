@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Russian (Minetest)\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-01-25 23:19+0100\n"
+"POT-Creation-Date: 2022-07-20 21:43+0200\n"
 "PO-Revision-Date: 2022-06-27 03:16+0000\n"
 "Last-Translator: Темак <artemkotlubai@yandex.ru>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/minetest/"
@@ -11,8 +11,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n"
-"%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
 "X-Generator: Weblate 4.13.1-dev\n"
 
 #: builtin/client/chatcommands.lua
@@ -115,6 +115,31 @@ msgid "The server has requested a reconnect:"
 msgstr "Сервер запросил переподключение:"
 
 #: builtin/mainmenu/common.lua
+msgid "A new $1 version is available"
+msgstr ""
+
+#: builtin/mainmenu/common.lua
+#, fuzzy
+msgid "Client Mods"
+msgstr "Выберите моды"
+
+#: builtin/mainmenu/common.lua
+msgid ""
+"Installed version: $1\n"
+"New version: $2\n"
+"Visit $3 to find out how to get the newest version and stay up to date with "
+"features and bugfixes."
+msgstr ""
+
+#: builtin/mainmenu/common.lua
+msgid "Later"
+msgstr ""
+
+#: builtin/mainmenu/common.lua
+msgid "Never"
+msgstr ""
+
+#: builtin/mainmenu/common.lua
 msgid "Protocol version mismatch. "
 msgstr "Несоответствие версии протокола. "
 
@@ -127,6 +152,10 @@ msgid "Server supports protocol versions between $1 and $2. "
 msgstr "Сервер поддерживает версии протокола с $1 по $2. "
 
 #: builtin/mainmenu/common.lua
+msgid "Visit website"
+msgstr ""
+
+#: builtin/mainmenu/common.lua
 msgid "We only support protocol version $1."
 msgstr "Мы поддерживаем только протокол версии $1."
 
@@ -134,14 +163,21 @@ msgstr "Мы поддерживаем только протокол версии
 msgid "We support protocol versions between version $1 and $2."
 msgstr "Поддерживаются только протоколы версий с $1 по $2."
 
+#: builtin/mainmenu/dlg_config_world.lua
+msgid "(Enabled, has error)"
+msgstr ""
+
+#: builtin/mainmenu/dlg_config_world.lua
+msgid "(Unsatisfied)"
+msgstr ""
+
 #: builtin/mainmenu/dlg_config_world.lua builtin/mainmenu/dlg_contentstore.lua
 #: builtin/mainmenu/dlg_create_world.lua
 #: builtin/mainmenu/dlg_delete_content.lua
-#: builtin/mainmenu/dlg_delete_world.lua
+#: builtin/mainmenu/dlg_delete_world.lua builtin/mainmenu/dlg_register.lua
 #: builtin/mainmenu/dlg_rename_modpack.lua
 #: builtin/mainmenu/dlg_settings_advanced.lua src/client/keycode.cpp
-#: src/gui/guiConfirmRegistration.cpp src/gui/guiKeyChangeMenu.cpp
-#: src/gui/guiPasswordChange.cpp
+#: src/gui/guiKeyChangeMenu.cpp src/gui/guiPasswordChange.cpp
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -281,7 +317,6 @@ msgid "Failed to download $1"
 msgstr "Не удалось загрузить $1"
 
 #: builtin/mainmenu/dlg_contentstore.lua
-#: builtin/mainmenu/dlg_settings_advanced.lua
 msgid "Games"
 msgstr "Игры"
 
@@ -302,7 +337,6 @@ msgid "Install: Unsupported file type or broken archive"
 msgstr "Установка мода: неподдерживаемый тип файла или повреждённый архив"
 
 #: builtin/mainmenu/dlg_contentstore.lua
-#: builtin/mainmenu/dlg_settings_advanced.lua
 msgid "Mods"
 msgstr "Моды"
 
@@ -398,12 +432,9 @@ msgid "Decorations"
 msgstr "Украшения"
 
 #: builtin/mainmenu/dlg_create_world.lua
-msgid "Download a game, such as Minetest Game, from minetest.net"
-msgstr "Скачивайте игры, такие как Minetest Game, на minetest.net"
-
-#: builtin/mainmenu/dlg_create_world.lua
-msgid "Download one from minetest.net"
-msgstr "Вы можете скачать их на minetest.net"
+#, fuzzy
+msgid "Development Test is meant for developers."
+msgstr "Внимание: «The Development Test» предназначен для разработчиков."
 
 #: builtin/mainmenu/dlg_create_world.lua
 msgid "Dungeons"
@@ -421,10 +452,6 @@ msgstr "Парящие острова на небе"
 msgid "Floatlands (experimental)"
 msgstr "Парящие острова (экспериментальный)"
 
-#: builtin/mainmenu/dlg_create_world.lua src/settings_translation_file.cpp
-msgid "Game"
-msgstr "Игра"
-
 #: builtin/mainmenu/dlg_create_world.lua
 msgid "Generate non-fractal terrain: Oceans and underground"
 msgstr "Создать нефрактальную местность: океаны и подземелья"
@@ -440,6 +467,15 @@ msgstr "Влажность рек"
 #: builtin/mainmenu/dlg_create_world.lua
 msgid "Increases humidity around rivers"
 msgstr "Увеличивает влажность вокруг рек"
+
+#: builtin/mainmenu/dlg_create_world.lua
+#, fuzzy
+msgid "Install a game"
+msgstr "Установить $1"
+
+#: builtin/mainmenu/dlg_create_world.lua
+msgid "Install another game"
+msgstr ""
 
 #: builtin/mainmenu/dlg_create_world.lua
 msgid "Lakes"
@@ -547,10 +583,6 @@ msgid "Very large caverns deep in the underground"
 msgstr "Очень большие пещеры глубоко под землей"
 
 #: builtin/mainmenu/dlg_create_world.lua
-msgid "Warning: The Development Test is meant for developers."
-msgstr "Внимание: «The Development Test» предназначен для разработчиков."
-
-#: builtin/mainmenu/dlg_create_world.lua
 msgid "World name"
 msgstr "Название мира"
 
@@ -579,6 +611,39 @@ msgstr "pkgmgr: недопустимый путь «$1»"
 #: builtin/mainmenu/dlg_delete_world.lua
 msgid "Delete World \"$1\"?"
 msgstr "Удалить мир «$1»?"
+
+#: builtin/mainmenu/dlg_register.lua src/gui/guiPasswordChange.cpp
+msgid "Confirm Password"
+msgstr "Подтверждение пароля"
+
+#: builtin/mainmenu/dlg_register.lua
+msgid "Joining $1"
+msgstr ""
+
+#: builtin/mainmenu/dlg_register.lua
+#, fuzzy
+msgid "Missing name"
+msgstr "Название картогенератора"
+
+#: builtin/mainmenu/dlg_register.lua builtin/mainmenu/tab_local.lua
+#: builtin/mainmenu/tab_online.lua
+msgid "Name"
+msgstr "Имя"
+
+#: builtin/mainmenu/dlg_register.lua builtin/mainmenu/tab_local.lua
+#: builtin/mainmenu/tab_online.lua
+msgid "Password"
+msgstr "Пароль"
+
+#: builtin/mainmenu/dlg_register.lua
+#, fuzzy
+msgid "Passwords do not match"
+msgstr "Пароли не совпадают!"
+
+#: builtin/mainmenu/dlg_register.lua builtin/mainmenu/tab_online.lua
+#, fuzzy
+msgid "Register"
+msgstr "Регистрация и подключение"
 
 #: builtin/mainmenu/dlg_rename_modpack.lua
 msgid "Accept"
@@ -613,6 +678,16 @@ msgstr "< Назад к странице настроек"
 #: builtin/mainmenu/dlg_settings_advanced.lua
 msgid "Browse"
 msgstr "Обзор"
+
+#: builtin/mainmenu/dlg_settings_advanced.lua
+#, fuzzy
+msgid "Content: Games"
+msgstr "Дополнения"
+
+#: builtin/mainmenu/dlg_settings_advanced.lua
+#, fuzzy
+msgid "Content: Mods"
+msgstr "Дополнения"
 
 #: builtin/mainmenu/dlg_settings_advanced.lua builtin/mainmenu/tab_settings.lua
 msgid "Disabled"
@@ -671,7 +746,7 @@ msgstr "Выбрать папку"
 msgid "Select file"
 msgstr "Выбрать файл"
 
-#: builtin/mainmenu/dlg_settings_advanced.lua
+#: builtin/mainmenu/dlg_settings_advanced.lua src/settings_translation_file.cpp
 msgid "Show technical names"
 msgstr "Показывать технические названия"
 
@@ -749,7 +824,8 @@ msgstr "Установка мода: не удаётся определить н
 #: builtin/mainmenu/pkgmgr.lua
 #, fuzzy
 msgid "Install Mod: Unable to find suitable folder name for modpack $1"
-msgstr "Установка мода: не удаётся найти подходящую папку для набора модов «$1»"
+msgstr ""
+"Установка мода: не удаётся найти подходящую папку для набора модов «$1»"
 
 #: builtin/mainmenu/pkgmgr.lua
 msgid "Unable to find a valid mod or modpack"
@@ -824,6 +900,11 @@ msgstr "Прошлые участники"
 msgid "Previous Core Developers"
 msgstr "Прошлые основные разработчики"
 
+#: builtin/mainmenu/tab_about.lua
+#, fuzzy
+msgid "Share debug log"
+msgstr "Показывать отладочную информацию"
+
 #: builtin/mainmenu/tab_content.lua
 msgid "Browse online content"
 msgstr "Поиск дополнений в сети"
@@ -894,10 +975,6 @@ msgstr "Запустить сервер"
 msgid "Install games from ContentDB"
 msgstr "Установить игры из ContentDB"
 
-#: builtin/mainmenu/tab_local.lua builtin/mainmenu/tab_online.lua
-msgid "Name"
-msgstr "Имя"
-
 #: builtin/mainmenu/tab_local.lua
 msgid "New"
 msgstr "Новый"
@@ -905,10 +982,6 @@ msgstr "Новый"
 #: builtin/mainmenu/tab_local.lua
 msgid "No world created or selected!"
 msgstr "Мир не создан или не выбран!"
-
-#: builtin/mainmenu/tab_local.lua builtin/mainmenu/tab_online.lua
-msgid "Password"
-msgstr "Пароль"
 
 #: builtin/mainmenu/tab_local.lua
 msgid "Play Game"
@@ -943,10 +1016,6 @@ msgid "Clear"
 msgstr "Очистить"
 
 #: builtin/mainmenu/tab_online.lua
-msgid "Connect"
-msgstr "Подключиться"
-
-#: builtin/mainmenu/tab_online.lua
 msgid "Creative mode"
 msgstr "Режим творчества"
 
@@ -954,10 +1023,6 @@ msgstr "Режим творчества"
 #: builtin/mainmenu/tab_online.lua
 msgid "Damage / PvP"
 msgstr "Урон / PvP"
-
-#: builtin/mainmenu/tab_online.lua
-msgid "Del. Favorite"
-msgstr "Убрать из избранного"
 
 #: builtin/mainmenu/tab_online.lua
 msgid "Favorites"
@@ -970,6 +1035,10 @@ msgstr "Несовместимые серверы"
 #: builtin/mainmenu/tab_online.lua
 msgid "Join Game"
 msgstr "Подключиться к игре"
+
+#: builtin/mainmenu/tab_online.lua
+msgid "Login"
+msgstr ""
 
 #: builtin/mainmenu/tab_online.lua
 #, fuzzy
@@ -985,8 +1054,17 @@ msgid "Refresh"
 msgstr "Обновить"
 
 #: builtin/mainmenu/tab_online.lua
+#, fuzzy
+msgid "Remove favorite"
+msgstr "Удалённый порт"
+
+#: builtin/mainmenu/tab_online.lua
 msgid "Server Description"
 msgstr "Описание сервера"
+
+#: builtin/mainmenu/tab_settings.lua
+msgid "(game support required)"
+msgstr ""
 
 #: builtin/mainmenu/tab_settings.lua
 msgid "2x"
@@ -1033,7 +1111,8 @@ msgid "Dynamic shadows"
 msgstr "Динамические тени"
 
 #: builtin/mainmenu/tab_settings.lua
-msgid "Dynamic shadows: "
+#, fuzzy
+msgid "Dynamic shadows:"
 msgstr "Динамические тени: "
 
 #: builtin/mainmenu/tab_settings.lua
@@ -1132,7 +1211,8 @@ msgid "Tone Mapping"
 msgstr "Тональное отображение"
 
 #: builtin/mainmenu/tab_settings.lua
-msgid "Touchthreshold: (px)"
+#, fuzzy
+msgid "Touch threshold (px):"
 msgstr "Чувствительность: (px)"
 
 #: builtin/mainmenu/tab_settings.lua
@@ -1141,7 +1221,7 @@ msgstr "Трилинейная фильтрация"
 
 #: builtin/mainmenu/tab_settings.lua
 #, fuzzy
-msgid "Ultra High"
+msgid "Very High"
 msgstr "Сверхвысокое"
 
 #: builtin/mainmenu/tab_settings.lua
@@ -1159,6 +1239,11 @@ msgstr "Волнистые жидкости"
 #: builtin/mainmenu/tab_settings.lua
 msgid "Waving Plants"
 msgstr "Покачивание растений"
+
+#: src/client/client.cpp
+#, fuzzy
+msgid "Connection aborted (protocol error?)."
+msgstr "Ошибка соединения (время вышло?)"
 
 #: src/client/client.cpp src/client/game.cpp
 #, fuzzy
@@ -1297,7 +1382,8 @@ msgid "Camera update enabled"
 msgstr "Обновление камеры включено"
 
 #: src/client/game.cpp
-msgid "Can't show block bounds (need 'basic_debug' privilege)"
+#, fuzzy
+msgid "Can't show block bounds (disabled by mod or game)"
 msgstr "Нельзя показать границы блока (нужна привилегия 'basic_debug')"
 
 #: src/client/game.cpp
@@ -1427,6 +1513,11 @@ msgstr "Ограничение видимости включено"
 #: src/client/game.cpp
 msgid "Enabled unlimited viewing range"
 msgstr "Ограничение видимости отключено"
+
+#: src/client/game.cpp
+#, fuzzy, c-format
+msgid "Error creating client: %s"
+msgstr "Создание клиента..."
 
 #: src/client/game.cpp
 msgid "Exit to Menu"
@@ -1941,30 +2032,6 @@ msgstr "Не удалось открыть веб-страницу"
 msgid "Opening webpage"
 msgstr "Открытие страницы"
 
-#: src/gui/guiConfirmRegistration.cpp src/gui/guiPasswordChange.cpp
-msgid "Passwords do not match!"
-msgstr "Пароли не совпадают!"
-
-#: src/gui/guiConfirmRegistration.cpp
-msgid "Register and Join"
-msgstr "Регистрация и подключение"
-
-#: src/gui/guiConfirmRegistration.cpp
-#, c-format
-msgid ""
-"You are about to join this server with the name \"%s\" for the first time.\n"
-"If you proceed, a new account using your credentials will be created on this "
-"server.\n"
-"Please retype your password and click 'Register and Join' to confirm account "
-"creation, or click 'Cancel' to abort."
-msgstr ""
-"Вы собираетесь впервые присоединиться к серверу под именем «%s».\n"
-"Если вы продолжите, на этом сервере будет создан новый аккаунт с вашими "
-"учётными данными.\n"
-"Пожалуйста, введите пароль ещё раз и нажмите «Регистрация и подключение», "
-"чтобы подтвердить создание аккаунта, либо нажмите «Отмена», чтобы прервать "
-"операцию."
-
 #: src/gui/guiFormSpecMenu.cpp
 msgid "Proceed"
 msgstr "Продолжить"
@@ -1998,7 +2065,7 @@ msgstr "Границы блока"
 msgid "Change camera"
 msgstr "Сменить угол"
 
-#: src/gui/guiKeyChangeMenu.cpp
+#: src/gui/guiKeyChangeMenu.cpp src/settings_translation_file.cpp
 msgid "Chat"
 msgstr "Чат"
 
@@ -2051,10 +2118,8 @@ msgid "Key already in use"
 msgstr "Клавиша уже используется"
 
 #: src/gui/guiKeyChangeMenu.cpp
-msgid "Keybindings. (If this menu screws up, remove stuff from minetest.conf)"
+msgid "Keybindings."
 msgstr ""
-"Привязки клавиш. (Если это меню сломается, удалите настройки из minetest."
-"conf)"
 
 #: src/gui/guiKeyChangeMenu.cpp
 msgid "Local command"
@@ -2137,16 +2202,16 @@ msgid "Change"
 msgstr "Изменить"
 
 #: src/gui/guiPasswordChange.cpp
-msgid "Confirm Password"
-msgstr "Подтверждение пароля"
-
-#: src/gui/guiPasswordChange.cpp
 msgid "New Password"
 msgstr "Новый пароль"
 
 #: src/gui/guiPasswordChange.cpp
 msgid "Old Password"
 msgstr "Старый пароль"
+
+#: src/gui/guiPasswordChange.cpp
+msgid "Passwords do not match!"
+msgstr "Пароли не совпадают!"
 
 #: src/gui/guiVolumeChange.cpp
 msgid "Exit"
@@ -2161,18 +2226,22 @@ msgstr "Заглушить"
 msgid "Sound Volume: %d%%"
 msgstr "Громкость звука: %d%%"
 
-#. ~ Imperative, as in "Enter/type in text".
-#. Don't forget the space.
-#: src/gui/modalMenu.cpp
-msgid "Enter "
-msgstr "Введите "
-
 #. ~ DO NOT TRANSLATE THIS LITERALLY!
 #. This is a special string which needs to contain the translation's
 #. language code (e.g. "de" for German).
 #: src/network/clientpackethandler.cpp src/script/lua_api/l_client.cpp
 msgid "LANG_CODE"
 msgstr "ru"
+
+#: src/network/clientpackethandler.cpp
+msgid ""
+"Name is not registered. To create an account on this server, click 'Register'"
+msgstr ""
+
+#: src/network/clientpackethandler.cpp
+#, fuzzy
+msgid "Name is taken. Please choose another name"
+msgstr "Пожалуйста, выберите имя!"
 
 #: src/settings_translation_file.cpp
 msgid ""
@@ -2343,6 +2412,10 @@ msgstr ""
 "Примечание: в режиме interlaced шейдеры должны быть включены."
 
 #: src/settings_translation_file.cpp
+msgid "3d"
+msgstr ""
+
+#: src/settings_translation_file.cpp
 msgid ""
 "A chosen map seed for a new map, leave empty for random.\n"
 "Will be overridden when creating a new world in the main menu."
@@ -2442,6 +2515,11 @@ msgstr ""
 "создает сплошной слой парящих островов."
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Admin name"
+msgstr "Добавлять названия предметов"
+
+#: src/settings_translation_file.cpp
 msgid "Advanced"
 msgstr "Дополнительно"
 
@@ -2460,7 +2538,8 @@ msgstr ""
 "свет, но имеет очень слабый эффект на естественный ночной свет."
 
 #: src/settings_translation_file.cpp
-msgid "Always fly and fast"
+#, fuzzy
+msgid "Always fly fast"
 msgstr "Всегда включены полёт и ускорение"
 
 #: src/settings_translation_file.cpp
@@ -2541,6 +2620,10 @@ msgstr ""
 "Указывается в блоках карты (16 нод)."
 
 #: src/settings_translation_file.cpp
+msgid "Audio"
+msgstr ""
+
+#: src/settings_translation_file.cpp
 msgid "Automatic forward key"
 msgstr "Автоматическая кнопка вперед"
 
@@ -2582,11 +2665,6 @@ msgstr "Высота основной местности."
 
 #: src/settings_translation_file.cpp
 #, fuzzy
-msgid "Basic"
-msgstr "Основной"
-
-#: src/settings_translation_file.cpp
-#, fuzzy
 msgid "Basic privileges"
 msgstr "Основные привилегии"
 
@@ -2607,7 +2685,8 @@ msgid "Bind address"
 msgstr "Адрес привязки"
 
 #: src/settings_translation_file.cpp
-msgid "Biome API temperature and humidity noise parameters"
+#, fuzzy
+msgid "Biome API noise parameters"
 msgstr "Параметры температуры и влажности для API биомов"
 
 #: src/settings_translation_file.cpp
@@ -2617,6 +2696,10 @@ msgstr "Шум биомов"
 #: src/settings_translation_file.cpp
 msgid "Block send optimize distance"
 msgstr "Оптимизированное расстояние отправки блока"
+
+#: src/settings_translation_file.cpp
+msgid "Bobbing"
+msgstr ""
 
 #: src/settings_translation_file.cpp
 msgid "Bold and italic font path"
@@ -2641,6 +2724,11 @@ msgstr "Разрешить ставить блоки на месте игрок�
 #: src/settings_translation_file.cpp
 msgid "Builtin"
 msgstr "Встроенный"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Camera"
+msgstr "Сменить угол"
 
 #: src/settings_translation_file.cpp
 msgid ""
@@ -2809,6 +2897,11 @@ msgid "Client side node lookup range restriction"
 msgstr "Ограничение диапазона клиентского поиска нод"
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Client-side Modding"
+msgstr "Моддинг клиента"
+
+#: src/settings_translation_file.cpp
 msgid "Climbing speed"
 msgstr "Скорость подъёма"
 
@@ -2928,6 +3021,11 @@ msgid "Console height"
 msgstr "Высота консоли"
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Content Repository"
+msgstr "Сетевое хранилище"
+
+#: src/settings_translation_file.cpp
 msgid "ContentDB Flag Blacklist"
 msgstr "Чёрный список флагов ContentDB"
 
@@ -2967,8 +3065,10 @@ msgstr ""
 "72 = 20 минут, 360 = 4 минуты, 1 = 24 часа, 0 = статичное время суток."
 
 #: src/settings_translation_file.cpp
-msgid "Controls sinking speed in liquid."
-msgstr "Контролирует скорость погружения в жидкости."
+msgid ""
+"Controls sinking speed in liquid when idling. Negative values will cause\n"
+"you to rise instead."
+msgstr ""
 
 #: src/settings_translation_file.cpp
 msgid "Controls steepness/depth of lake depressions."
@@ -3043,12 +3143,12 @@ msgid "Debug log level"
 msgstr "Отладочный уровень"
 
 #: src/settings_translation_file.cpp
-msgid "Dec. volume key"
-msgstr "Клавиша уменьшения громкости"
+msgid "Debugging"
+msgstr ""
 
 #: src/settings_translation_file.cpp
-msgid "Decrease this to increase liquid resistance to movement."
-msgstr "Уменьшите значение, чтобы увеличить сопротивление жидкости движению."
+msgid "Dec. volume key"
+msgstr "Клавиша уменьшения громкости"
 
 #: src/settings_translation_file.cpp
 msgid "Dedicated server step"
@@ -3213,6 +3313,11 @@ msgid "Desynchronize block animation"
 msgstr "Рассинхронизация анимации блоков"
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Developer Options"
+msgstr "Украшения"
+
+#: src/settings_translation_file.cpp
 msgid "Dig key"
 msgstr "Кнопка копать"
 
@@ -3231,6 +3336,12 @@ msgstr "Запретить пустой пароль"
 #: src/settings_translation_file.cpp
 msgid "Display Density Scaling Factor"
 msgstr "Коэффициент масштабирования плотности отображения"
+
+#: src/settings_translation_file.cpp
+msgid ""
+"Distance in nodes at which transparency depth sorting is enabled\n"
+"Use this to limit the performance impact of transparency depth sorting"
+msgstr ""
 
 #: src/settings_translation_file.cpp
 msgid "Domain name of server, to be displayed in the serverlist."
@@ -3312,6 +3423,10 @@ msgid "Enable joysticks"
 msgstr "Включить джойстики"
 
 #: src/settings_translation_file.cpp
+msgid "Enable joysticks. Requires a restart to take effect"
+msgstr ""
+
+#: src/settings_translation_file.cpp
 msgid "Enable mod channels support."
 msgstr "Включить поддержку каналов модов."
 
@@ -3328,24 +3443,16 @@ msgid "Enable random user input (only used for testing)."
 msgstr "Включить случайный ввод пользователя (только для тестов)."
 
 #: src/settings_translation_file.cpp
-msgid "Enable register confirmation"
-msgstr "Включить подтверждение регистрации"
-
-#: src/settings_translation_file.cpp
-msgid ""
-"Enable register confirmation when connecting to server.\n"
-"If disabled, new account will be registered automatically."
-msgstr ""
-"Включить подтверждение регистрации при подключении к серверу.\n"
-"Если отключено, то новый аккаунт будет зарегистрирован автоматически."
-
-#: src/settings_translation_file.cpp
 msgid ""
 "Enable smooth lighting with simple ambient occlusion.\n"
 "Disable for speed or for different looks."
 msgstr ""
 "Включить мягкое освещение с простым глобальным затенением.\n"
 "Отключите для более высокой скорости или другого внешнего вида."
+
+#: src/settings_translation_file.cpp
+msgid "Enable split login/register"
+msgstr ""
 
 #: src/settings_translation_file.cpp
 msgid ""
@@ -3447,6 +3554,11 @@ msgstr ""
 
 #: src/settings_translation_file.cpp
 #, fuzzy
+msgid "Engine profiler"
+msgstr "Профиль долины"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
 msgid "Engine profiling data print interval"
 msgstr "Промежуток печати данных профилирования движка"
 
@@ -3471,6 +3583,10 @@ msgstr ""
 "с более плоскими низинами, подходит для массивного уровня парящих островов."
 
 #: src/settings_translation_file.cpp
+msgid "FPS"
+msgstr ""
+
+#: src/settings_translation_file.cpp
 msgid "FPS when unfocused or paused"
 msgstr "Максимум кадровой частоты при паузе или когда окно вне фокуса"
 
@@ -3489,14 +3605,6 @@ msgstr "Коэффициент покачивания при падении"
 #: src/settings_translation_file.cpp
 msgid "Fallback font path"
 msgstr "Путь к резервному шрифту"
-
-#: src/settings_translation_file.cpp
-msgid "Fallback font shadow"
-msgstr "Тень резервного шрифта"
-
-#: src/settings_translation_file.cpp
-msgid "Fallback font shadow alpha"
-msgstr "Прозрачность тени резервного шрифта"
 
 #: src/settings_translation_file.cpp
 msgid "Fast key"
@@ -3567,8 +3675,9 @@ msgstr ""
 "mipmapping."
 
 #: src/settings_translation_file.cpp
-msgid "Filtering"
-msgstr "Фильтрация"
+#, fuzzy
+msgid "Filtering and Antialiasing"
+msgstr "Сглаживание:"
 
 #: src/settings_translation_file.cpp
 msgid "First of 4 2D noises that together define hill/mountain range height."
@@ -3633,6 +3742,11 @@ msgstr "Граница тумана"
 #: src/settings_translation_file.cpp
 msgid "Fog toggle key"
 msgstr "Клавиша переключения тумана"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Font"
+msgstr "Размер шрифта"
 
 #: src/settings_translation_file.cpp
 msgid "Font bold by default"
@@ -3805,6 +3919,19 @@ msgid "GUI scaling filter txr2img"
 msgstr "Фильтр txr2img для масштабирования интерфейса"
 
 #: src/settings_translation_file.cpp
+msgid "GUIs"
+msgstr ""
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Gamepads"
+msgstr "Игры"
+
+#: src/settings_translation_file.cpp
+msgid "General"
+msgstr ""
+
+#: src/settings_translation_file.cpp
 msgid "Global callbacks"
 msgstr "Глобальные обратные вызовы"
 
@@ -3840,6 +3967,16 @@ msgstr "Графика"
 
 #: src/settings_translation_file.cpp
 #, fuzzy
+msgid "Graphics Effects"
+msgstr "Графика"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Graphics and Audio"
+msgstr "Графика"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
 msgid "Gravity"
 msgstr "Притяжение"
 
@@ -3856,8 +3993,13 @@ msgid "HTTP mods"
 msgstr "Моды HTTP"
 
 #: src/settings_translation_file.cpp
-msgid "HUD scale factor"
-msgstr "Масштаб игрового интерфейса"
+msgid "HUD"
+msgstr ""
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "HUD scaling"
+msgstr "Масштабирование интерфейса"
 
 #: src/settings_translation_file.cpp
 msgid "HUD toggle key"
@@ -4118,11 +4260,19 @@ msgstr ""
 #: src/settings_translation_file.cpp
 #, fuzzy
 msgid ""
-"How much the server will wait before unloading unused mapblocks.\n"
+"How long the server will wait before unloading unused mapblocks, stated in "
+"seconds.\n"
 "Higher value is smoother, but will use more RAM."
 msgstr ""
 "Время ожидания сервера до выгрузки неиспользуемых блоков.\n"
 "Высокие значения более плавные, но используют больше оперативной памяти."
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid ""
+"How much you are slowed down when moving inside a liquid.\n"
+"Decrease this to increase liquid resistance to movement."
+msgstr "Уменьшите значение, чтобы увеличить сопротивление жидкости движению."
 
 #: src/settings_translation_file.cpp
 msgid "How wide to make rivers."
@@ -4199,6 +4349,15 @@ msgstr ""
 "спуска."
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid ""
+"If enabled, account registration is separate from login in the UI.\n"
+"If disabled, new accounts will be registered automatically when logging in."
+msgstr ""
+"Включить подтверждение регистрации при подключении к серверу.\n"
+"Если отключено, то новый аккаунт будет зарегистрирован автоматически."
+
+#: src/settings_translation_file.cpp
 msgid ""
 "If enabled, actions are recorded for rollback.\n"
 "This option is only read when server starts."
@@ -4227,7 +4386,10 @@ msgstr ""
 "взгляда игрока во время полёта или плавания."
 
 #: src/settings_translation_file.cpp
-msgid "If enabled, new players cannot join with an empty password."
+#, fuzzy
+msgid ""
+"If enabled, players cannot join without a password or change theirs to an "
+"empty password."
 msgstr ""
 "Если включено, то новые игроки не смогут подключаться с пустым паролем."
 
@@ -4277,10 +4439,6 @@ msgstr "Если установлено, то игроки будут возро
 #: src/settings_translation_file.cpp
 msgid "Ignore world errors"
 msgstr "Игнорировать ошибки мира"
-
-#: src/settings_translation_file.cpp
-msgid "In-Game"
-msgstr "В игре"
 
 #: src/settings_translation_file.cpp
 msgid "In-game chat console background alpha (opaqueness, between 0 and 255)."
@@ -4337,10 +4495,6 @@ msgid "Instrument the methods of entities on registration."
 msgstr "Замерять методы сущностей."
 
 #: src/settings_translation_file.cpp
-msgid "Instrumentation"
-msgstr "Замеры"
-
-#: src/settings_translation_file.cpp
 #, fuzzy
 msgid "Interval of saving important changes in the world, stated in seconds."
 msgstr ""
@@ -4348,7 +4502,7 @@ msgstr ""
 
 #: src/settings_translation_file.cpp
 #, fuzzy
-msgid "Interval of sending time of day to clients."
+msgid "Interval of sending time of day to clients, stated in seconds."
 msgstr "Промежуток отправки клиентам сведений о времени дня."
 
 #: src/settings_translation_file.cpp
@@ -5214,6 +5368,10 @@ msgstr ""
 "html#a54da2a0e231901735e3da1b0edf72eb3"
 
 #: src/settings_translation_file.cpp
+msgid "Keyboard and Mouse"
+msgstr ""
+
+#: src/settings_translation_file.cpp
 msgid "Kick players who sent more than X messages per 10 seconds."
 msgstr ""
 "Если клиент отправит в чат столько сообщений в течении 10 секунд, то будет "
@@ -5279,7 +5437,7 @@ msgstr "Кнопка выхода"
 msgid ""
 "Length of a server tick and the interval at which objects are generally "
 "updated over\n"
-"network."
+"network, stated in seconds."
 msgstr ""
 "Длина серверного тика и промежуток, на котором объекты обычно\n"
 "обновляются по сети."
@@ -5293,18 +5451,25 @@ msgstr ""
 "Требуется включение волнистых жидкостей."
 
 #: src/settings_translation_file.cpp
-msgid "Length of time between Active Block Modifier (ABM) execution cycles"
+#, fuzzy
+msgid ""
+"Length of time between Active Block Modifier (ABM) execution cycles, stated "
+"in seconds."
 msgstr "Время между циклами выполнения модификаторов активных блоков (ABM)"
 
 #: src/settings_translation_file.cpp
-msgid "Length of time between NodeTimer execution cycles"
+#, fuzzy
+msgid "Length of time between NodeTimer execution cycles, stated in seconds."
 msgstr "Время между циклами выполнения таймеров нод"
 
 #: src/settings_translation_file.cpp
-msgid "Length of time between active block management cycles"
+#, fuzzy
+msgid ""
+"Length of time between active block management cycles, stated in seconds."
 msgstr "Время между циклами управления активными блоками (ABM)"
 
 #: src/settings_translation_file.cpp
+#, fuzzy
 msgid ""
 "Level of logging to be written to debug.txt:\n"
 "-    <nothing> (no logging)\n"
@@ -5313,7 +5478,8 @@ msgid ""
 "-    warning\n"
 "-    action\n"
 "-    info\n"
-"-    verbose"
+"-    verbose\n"
+"-    trace"
 msgstr ""
 "Уровень логов для записи в debug.txt:\n"
 "-    <nothing> (нет логов)\n"
@@ -5347,6 +5513,11 @@ msgstr "Высокий градиент кривой света"
 #: src/settings_translation_file.cpp
 msgid "Light curve low gradient"
 msgstr "Низкий градиент кривой света"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Lighting"
+msgstr "Мягкое освещение"
 
 #: src/settings_translation_file.cpp
 msgid ""
@@ -5843,10 +6014,6 @@ msgid "Maximum users"
 msgstr "Предельное количество пользователей"
 
 #: src/settings_translation_file.cpp
-msgid "Menus"
-msgstr "Меню"
-
-#: src/settings_translation_file.cpp
 msgid "Mesh cache"
 msgstr "Кэш мешей"
 
@@ -5899,6 +6066,20 @@ msgstr "Наименьший размер текстуры"
 #, fuzzy
 msgid "Mipmapping"
 msgstr "Размытие текстур (MIP-текстурирование)"
+
+#: src/settings_translation_file.cpp
+msgid "Misc"
+msgstr ""
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Mod Profiler"
+msgstr "Профилировщик"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Mod Security"
+msgstr "Безопасность"
 
 #: src/settings_translation_file.cpp
 msgid "Mod channels"
@@ -6001,16 +6182,17 @@ msgid "Near plane"
 msgstr "Ближняя плоскость"
 
 #: src/settings_translation_file.cpp
-msgid "Network"
-msgstr "Сеть"
-
-#: src/settings_translation_file.cpp
 msgid ""
 "Network port to listen (UDP).\n"
 "This value will be overridden when starting from the main menu."
 msgstr ""
 "Сетевой порт для прослушивания (UDP).\n"
 "Этот параметр будет переопределён, если запустить сервер из главного меню."
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Networking"
+msgstr "Сеть"
 
 #: src/settings_translation_file.cpp
 msgid "New users need to input this password."
@@ -6023,6 +6205,11 @@ msgstr "Проходить сквозь стены"
 #: src/settings_translation_file.cpp
 msgid "Noclip key"
 msgstr "Клавиша прохождения сквозь стены"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Node and Entity Highlighting"
+msgstr "Подсветка нод"
 
 #: src/settings_translation_file.cpp
 msgid "Node highlighting"
@@ -6080,11 +6267,6 @@ msgstr ""
 "памяти (4096=100 MБ, как правило)."
 
 #: src/settings_translation_file.cpp
-#, fuzzy
-msgid "Online Content Repository"
-msgstr "Сетевое хранилище"
-
-#: src/settings_translation_file.cpp
 msgid "Opaque liquids"
 msgstr "Непрозрачные жидкости"
 
@@ -6092,11 +6274,6 @@ msgstr "Непрозрачные жидкости"
 msgid ""
 "Opaqueness (alpha) of the shadow behind the default font, between 0 and 255."
 msgstr "Прозрачность тени сзади стандартного шрифта, между 0 и 255."
-
-#: src/settings_translation_file.cpp
-msgid ""
-"Opaqueness (alpha) of the shadow behind the fallback font, between 0 and 255."
-msgstr "Непрозрачность (альфа) тени за резервным шрифтом, между 0 и 255."
 
 #: src/settings_translation_file.cpp
 msgid ""
@@ -6214,10 +6391,6 @@ msgstr ""
 "Это требует привилегии 'fly' на сервере."
 
 #: src/settings_translation_file.cpp
-msgid "Player name"
-msgstr "Имя игрока"
-
-#: src/settings_translation_file.cpp
 msgid "Player transfer distance"
 msgstr "Расстояние передачи игрока"
 
@@ -6259,8 +6432,8 @@ msgid ""
 "Print the engine's profiling data in regular intervals (in seconds).\n"
 "0 = disable. Useful for developers."
 msgstr ""
-"Печатать информацию о профилировании через заданные промежутки (в секундах)."
-"\n"
+"Печатать информацию о профилировании через заданные промежутки (в "
+"секундах).\n"
 "0 = отключить. Полезно для разработчиков."
 
 #: src/settings_translation_file.cpp
@@ -6274,10 +6447,6 @@ msgstr "Профилировщик"
 #: src/settings_translation_file.cpp
 msgid "Profiler toggle key"
 msgstr "Клавиша переключения профилировщика"
-
-#: src/settings_translation_file.cpp
-msgid "Profiling"
-msgstr "Профилирование"
 
 #: src/settings_translation_file.cpp
 msgid "Prometheus listener address"
@@ -6472,6 +6641,11 @@ msgstr ""
 "пикселей на гранях при масштабировании на нецелые размеры."
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Screen"
+msgstr "Экран:"
+
+#: src/settings_translation_file.cpp
 msgid "Screen height"
 msgstr "Высота экрана"
 
@@ -6506,6 +6680,11 @@ msgstr ""
 "Используйте 0 для настроек по умолчанию."
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Screenshots"
+msgstr "Снимок экрана"
+
+#: src/settings_translation_file.cpp
 msgid "Seabed noise"
 msgstr "Шум морского дна"
 
@@ -6518,10 +6697,6 @@ msgstr ""
 #: src/settings_translation_file.cpp
 msgid "Second of two 3D noises that together define tunnels."
 msgstr "Второй из двух 3D-шумов, которые вместе определяют туннели."
-
-#: src/settings_translation_file.cpp
-msgid "Security"
-msgstr "Безопасность"
 
 #: src/settings_translation_file.cpp
 msgid "See https://www.sqlite.org/pragma.html#pragma_synchronous"
@@ -6582,8 +6757,19 @@ msgstr ""
 "18 = 4D \"Mandelbulb\" множество Жюлиа."
 
 #: src/settings_translation_file.cpp
-msgid "Server / Singleplayer"
-msgstr "Сервер / одиночная игра"
+#, fuzzy
+msgid "Server"
+msgstr "URL сервера"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Server Gameplay"
+msgstr "Имя сервера"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Server Security"
+msgstr "Описание сервера"
 
 #: src/settings_translation_file.cpp
 msgid "Server URL"
@@ -6610,7 +6796,17 @@ msgid "Server side occlusion culling"
 msgstr "Отсечение невидимой геометрии на стороне сервера"
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Server/Env Performance"
+msgstr "Порт сервера"
+
+#: src/settings_translation_file.cpp
 msgid "Serverlist URL"
+msgstr "Адрес списка серверов"
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Serverlist and MOTD"
 msgstr "Адрес списка серверов"
 
 #: src/settings_translation_file.cpp
@@ -6627,14 +6823,17 @@ msgstr ""
 
 #: src/settings_translation_file.cpp
 #, fuzzy
-msgid "Set the maximum character length of a chat message sent by clients."
+msgid ""
+"Set the maximum length of a chat message (in characters) sent by clients."
 msgstr ""
 "Задаёт предельное количество символов в сообщении, отправляемом клиентами в "
 "чат."
 
 #: src/settings_translation_file.cpp
+#, fuzzy
 msgid ""
-"Set the shadow strength.\n"
+"Set the shadow strength gamma.\n"
+"Adjusts the intensity of in-game dynamic shadows.\n"
 "Lower value means lighter shadows, higher value means darker shadows."
 msgstr ""
 "Установите силу тени.\n"
@@ -6646,7 +6845,7 @@ msgstr ""
 msgid ""
 "Set the soft shadow radius size.\n"
 "Lower values mean sharper shadows, bigger values mean softer shadows.\n"
-"Minimum value: 1.0; maximum value: 10.0"
+"Minimum value: 1.0; maximum value: 15.0"
 msgstr ""
 "Установить размер радиуса мягкой тени.\n"
 "Меньшие значения означают более резкие тени, большие значения более мягкие.\n"
@@ -6747,15 +6946,8 @@ msgstr ""
 "будет показана."
 
 #: src/settings_translation_file.cpp
-msgid ""
-"Shadow offset (in pixels) of the fallback font. If 0, then shadow will not "
-"be drawn."
-msgstr ""
-"Смещение тени резервного шрифта (в пикселях). Если указан 0, то тень не "
-"будет показана."
-
-#: src/settings_translation_file.cpp
-msgid "Shadow strength"
+#, fuzzy
+msgid "Shadow strength gamma"
 msgstr "Сила тени"
 
 #: src/settings_translation_file.cpp
@@ -7008,6 +7200,11 @@ msgstr "Синхронный SQLite"
 #: src/settings_translation_file.cpp
 msgid "Temperature variation for biomes."
 msgstr "Вариация температур в биомах."
+
+#: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Temporary Settings"
+msgstr "Настройки"
 
 #: src/settings_translation_file.cpp
 msgid "Terrain alternative noise"
@@ -7288,7 +7485,8 @@ msgid "Time speed"
 msgstr "Скорость хода времени"
 
 #: src/settings_translation_file.cpp
-msgid "Timeout for client to remove unused map data from memory."
+#, fuzzy
+msgid "Timeout for client to remove unused map data from memory, in seconds."
 msgstr ""
 "Время, после которого клиент удаляет из памяти неиспользуемую информацию о "
 "карте."
@@ -7318,8 +7516,17 @@ msgid "Touch screen threshold"
 msgstr "Порог сенсорного экрана"
 
 #: src/settings_translation_file.cpp
+#, fuzzy
+msgid "Touchscreen"
+msgstr "Порог сенсорного экрана"
+
+#: src/settings_translation_file.cpp
 msgid "Tradeoffs for performance"
 msgstr "Компромиссы для производительности"
+
+#: src/settings_translation_file.cpp
+msgid "Transparency Sorting Distance"
+msgstr ""
 
 #: src/settings_translation_file.cpp
 msgid "Trees noise"
@@ -7434,6 +7641,10 @@ msgstr ""
 #: src/settings_translation_file.cpp
 msgid "Use trilinear filtering when scaling textures."
 msgstr "Использовать трилинейную фильтрацию для масштабирования текстур."
+
+#: src/settings_translation_file.cpp
+msgid "User Interfaces"
+msgstr ""
 
 #: src/settings_translation_file.cpp
 msgid "VBO"
@@ -7723,6 +7934,15 @@ msgstr ""
 
 #: src/settings_translation_file.cpp
 msgid ""
+"Whether to show technical names.\n"
+"Affects mods and texture packs in the Content and Select Mods menus, as well "
+"as\n"
+"setting names in All Settings.\n"
+"Controlled by the checkbox in the \"All settings\" menu."
+msgstr ""
+
+#: src/settings_translation_file.cpp
+msgid ""
 "Whether to show the client debug info (has the same effect as hitting F5)."
 msgstr "Показывать данные отладки (аналогично нажатию F5)."
 
@@ -7835,6 +8055,10 @@ msgid "Y-level of seabed."
 msgstr "Y-уровень морского дна."
 
 #: src/settings_translation_file.cpp
+msgid "cURL"
+msgstr ""
+
+#: src/settings_translation_file.cpp
 #, fuzzy
 msgid "cURL file download timeout"
 msgstr "Превышено время ожидания загрузки файла с помощью cURL"
@@ -7882,6 +8106,10 @@ msgstr "Предел одновременных соединений cURL"
 #~ msgid "Back"
 #~ msgstr "Назад"
 
+#, fuzzy
+#~ msgid "Basic"
+#~ msgstr "Основной"
+
 #~ msgid "Bits per pixel (aka color depth) in fullscreen mode."
 #~ msgstr "Бит на пиксель (глубина цвета) в полноэкранном режиме."
 
@@ -7913,6 +8141,12 @@ msgstr "Предел одновременных соединений cURL"
 
 #~ msgid "Configure"
 #~ msgstr "Настроить"
+
+#~ msgid "Connect"
+#~ msgstr "Подключиться"
+
+#~ msgid "Controls sinking speed in liquid."
+#~ msgstr "Контролирует скорость погружения в жидкости."
 
 #~ msgid ""
 #~ "Controls the density of mountain-type floatlands.\n"
@@ -7959,6 +8193,9 @@ msgstr "Предел одновременных соединений cURL"
 #~ "Определяет шаг выборки текстуры.\n"
 #~ "Более высокое значение приводит к более гладким картам нормалей."
 
+#~ msgid "Del. Favorite"
+#~ msgstr "Убрать из избранного"
+
 #~ msgid ""
 #~ "Deprecated, define and locate cave liquids using biome definitions "
 #~ "instead.\n"
@@ -7968,6 +8205,12 @@ msgstr "Предел одновременных соединений cURL"
 #~ "определений биома.\n"
 #~ "Y верхней границы лавы в больших пещерах."
 
+#~ msgid "Download a game, such as Minetest Game, from minetest.net"
+#~ msgstr "Скачивайте игры, такие как Minetest Game, на minetest.net"
+
+#~ msgid "Download one from minetest.net"
+#~ msgstr "Вы можете скачать их на minetest.net"
+
 #~ msgid "Downloading and installing $1, please wait..."
 #~ msgstr ""
 #~ "Загружается и устанавливается $1.\n"
@@ -7975,6 +8218,9 @@ msgstr "Предел одновременных соединений cURL"
 
 #~ msgid "Enable VBO"
 #~ msgstr "Включить объекты буфера вершин (VBO)"
+
+#~ msgid "Enable register confirmation"
+#~ msgstr "Включить подтверждение регистрации"
 
 #~ msgid ""
 #~ "Enables bumpmapping for textures. Normalmaps need to be supplied by the "
@@ -8004,6 +8250,9 @@ msgstr "Предел одновременных соединений cURL"
 #~ "Включает Parallax Occlusion.\n"
 #~ "Требует, чтобы шейдеры были включены."
 
+#~ msgid "Enter "
+#~ msgstr "Введите "
+
 #~ msgid ""
 #~ "Experimental option, might cause visible spaces between blocks\n"
 #~ "when set to higher number than 0."
@@ -8014,8 +8263,17 @@ msgstr "Предел одновременных соединений cURL"
 #~ msgid "FPS in pause menu"
 #~ msgstr "Кадровая частота во время паузы"
 
+#~ msgid "Fallback font shadow"
+#~ msgstr "Тень резервного шрифта"
+
+#~ msgid "Fallback font shadow alpha"
+#~ msgstr "Прозрачность тени резервного шрифта"
+
 #~ msgid "Fallback font size"
 #~ msgstr "Размер резервного шрифта"
+
+#~ msgid "Filtering"
+#~ msgstr "Фильтрация"
 
 #~ msgid "Floatland base height noise"
 #~ msgstr "Шум базовой высоты парящих островов"
@@ -8035,6 +8293,9 @@ msgstr "Предел одновременных соединений cURL"
 #~ msgid "Full screen BPP"
 #~ msgstr "Глубина цвета в полноэкранном режиме"
 
+#~ msgid "Game"
+#~ msgstr "Игра"
+
 #~ msgid "Gamma"
 #~ msgstr "Гамма"
 
@@ -8044,14 +8305,29 @@ msgstr "Предел одновременных соединений cURL"
 #~ msgid "Generate normalmaps"
 #~ msgstr "Генерировать карты нормалей"
 
+#~ msgid "HUD scale factor"
+#~ msgstr "Масштаб игрового интерфейса"
+
 #~ msgid "High-precision FPU"
 #~ msgstr "Высокоточный FPU"
 
 #~ msgid "IPv6 support."
 #~ msgstr "Поддержка IPv6."
 
+#~ msgid "In-Game"
+#~ msgstr "В игре"
+
 #~ msgid "Install: file: \"$1\""
 #~ msgstr "Установка мода: файл \"$1\""
+
+#~ msgid "Instrumentation"
+#~ msgstr "Замеры"
+
+#~ msgid ""
+#~ "Keybindings. (If this menu screws up, remove stuff from minetest.conf)"
+#~ msgstr ""
+#~ "Привязки клавиш. (Если это меню сломается, удалите настройки из minetest."
+#~ "conf)"
 
 #~ msgid "Lava depth"
 #~ msgstr "Глубина лавы"
@@ -8072,6 +8348,9 @@ msgstr "Предел одновременных соединений cURL"
 #~ msgstr ""
 #~ "Заставляет DirectX работать с LuaJIT. Отключите, если это вызывает "
 #~ "проблемы."
+
+#~ msgid "Menus"
+#~ msgstr "Меню"
 
 #~ msgid "Minimap in radar mode, Zoom x2"
 #~ msgstr "Миникарта в режиме радара, увеличение x2"
@@ -8106,6 +8385,11 @@ msgstr "Предел одновременных соединений cURL"
 #~ msgid "Ok"
 #~ msgstr "Oк"
 
+#~ msgid ""
+#~ "Opaqueness (alpha) of the shadow behind the fallback font, between 0 and "
+#~ "255."
+#~ msgstr "Непрозрачность (альфа) тени за резервным шрифтом, между 0 и 255."
+
 #~ msgid "Overall bias of parallax occlusion effect, usually scale/2."
 #~ msgstr "Общее смещение эффекта Parallax Occlusion, обычно масштаб/2."
 
@@ -8139,6 +8423,12 @@ msgstr "Предел одновременных соединений cURL"
 #~ msgid "Path to save screenshots at."
 #~ msgstr "Путь для сохранения скриншотов."
 
+#~ msgid "Player name"
+#~ msgstr "Имя игрока"
+
+#~ msgid "Profiling"
+#~ msgstr "Профилирование"
+
 #~ msgid "Projecting dungeons"
 #~ msgstr "Проступающие подземелья"
 
@@ -8150,6 +8440,9 @@ msgstr "Предел одновременных соединений cURL"
 
 #~ msgid "Select Package File:"
 #~ msgstr "Выберите файл дополнения:"
+
+#~ msgid "Server / Singleplayer"
+#~ msgstr "Сервер / одиночная игра"
 
 #~ msgid ""
 #~ "Set the shadow update time.\n"
@@ -8164,6 +8457,13 @@ msgstr "Предел одновременных соединений cURL"
 
 #~ msgid "Shadow limit"
 #~ msgstr "Лимит теней"
+
+#~ msgid ""
+#~ "Shadow offset (in pixels) of the fallback font. If 0, then shadow will "
+#~ "not be drawn."
+#~ msgstr ""
+#~ "Смещение тени резервного шрифта (в пикселях). Если указан 0, то тень не "
+#~ "будет показана."
 
 #~ msgid "Special"
 #~ msgstr "Особенный"
@@ -8230,6 +8530,22 @@ msgstr "Предел одновременных соединений cURL"
 
 #~ msgid "Yes"
 #~ msgstr "Да"
+
+#, c-format
+#~ msgid ""
+#~ "You are about to join this server with the name \"%s\" for the first "
+#~ "time.\n"
+#~ "If you proceed, a new account using your credentials will be created on "
+#~ "this server.\n"
+#~ "Please retype your password and click 'Register and Join' to confirm "
+#~ "account creation, or click 'Cancel' to abort."
+#~ msgstr ""
+#~ "Вы собираетесь впервые присоединиться к серверу под именем «%s».\n"
+#~ "Если вы продолжите, на этом сервере будет создан новый аккаунт с вашими "
+#~ "учётными данными.\n"
+#~ "Пожалуйста, введите пароль ещё раз и нажмите «Регистрация и подключение», "
+#~ "чтобы подтвердить создание аккаунта, либо нажмите «Отмена», чтобы "
+#~ "прервать операцию."
 
 #~ msgid "You died."
 #~ msgstr "Ты умер."
