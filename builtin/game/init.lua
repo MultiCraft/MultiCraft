@@ -16,6 +16,7 @@ if core.settings:get_bool("profiler.load") then
 end
 
 dofile(commonpath .. "after.lua")
+dofile(commonpath .. "mod_storage.lua")
 assert(loadfile(gamepath .. "item_entity.lua"))(builtin_shared)
 dofile(gamepath .. "deprecated.lua")
 dofile(gamepath .. "misc_s.lua")
