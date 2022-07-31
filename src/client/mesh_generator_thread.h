@@ -22,6 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <atomic>
 #include <ctime>
 #include <mutex>
+#include <unordered_set>
 #include "mapblock_mesh.h"
 #include "threading/mutex_auto_lock.h"
 #include "util/thread.h"
@@ -72,7 +73,7 @@ public:
 private:
 	Client *m_client;
 	std::vector<QueuedMeshUpdate *> m_queue;
-	std::set<v3s16> m_urgents;
+	std::unordered_set<v3s16> m_urgents;
 	std::mutex m_mutex;
 
 	// TODO: Add callback to update these when g_settings changes
