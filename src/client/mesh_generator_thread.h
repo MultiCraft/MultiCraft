@@ -35,6 +35,7 @@ struct QueuedMeshUpdate
 	v3s16 crack_pos;
 	MeshMakeData *data = nullptr; // This is generated in MeshUpdateQueue::pop()
 	std::vector<MapBlock *> map_blocks;
+	bool urgent = false;
 
 	QueuedMeshUpdate() = default;
 	~QueuedMeshUpdate();
@@ -91,6 +92,7 @@ struct MeshUpdateResult
 	MapBlockMesh *mesh = nullptr;
 	bool ack_block_to_server = false;
 	std::vector<MapBlock *> map_blocks;
+	bool urgent = false;
 
 	MeshUpdateResult() = default;
 };

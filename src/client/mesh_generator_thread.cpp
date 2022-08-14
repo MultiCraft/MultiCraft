@@ -93,6 +93,7 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server, bool
 					}
 				}
 			}
+			q->urgent |= urgent;
 			return true;
 		}
 	}
@@ -121,6 +122,7 @@ bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server, bool
 	q->crack_level = m_client->getCrackLevel();
 	q->crack_pos = m_client->getCrackPos();
 	q->map_blocks = std::move(cached_blocks);
+	q->urgent = urgent;
 	m_queue.push_back(q);
 
 	return true;
@@ -230,6 +232,7 @@ void MeshUpdateThread::doUpdate()
 		r.mesh = mesh_new;
 		r.ack_block_to_server = q->ack_block_to_server;
 		r.map_blocks = q->map_blocks;
+		r.urgent = q->urgent;
 
 		m_queue_out.push_back(r);
 
