@@ -896,7 +896,7 @@ void GenericCAO::updateLight(u32 day_night_ratio)
 		night = MYMAX(night, decode_light(point + m_prop.glow));
 	light_at_pos = (light_at_pos & 0xff) | (night << 8);
 
-	video::SColor light = encode_light(light_at_pos, m_prop.glow);
+	video::SColor light = encode_light(light_at_pos, decode_light(m_prop.glow));
 	if (!m_enable_shaders)
 		final_color_blend(&light, light_at_pos, day_night_ratio);
 
