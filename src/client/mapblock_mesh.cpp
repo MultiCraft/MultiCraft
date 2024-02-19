@@ -1071,7 +1071,6 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 	for (auto &m : m_mesh)
 		m = new scene::SMesh();
 	m_enable_shaders = data->m_use_shaders;
-	m_enable_vbo = g_settings->getBool("enable_vbo");
 
 	if (data->m_client->getMinimap()) {
 		m_minimap_mapblock = new MinimapMapblock;
@@ -1241,7 +1240,7 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 			MapBlockMeshBuffer *buf = new MapBlockMeshBuffer();
 			buf->Material = material;
 			// Without shaders animate() writes the vertices, so the driver may not take them
-			buf->setReleasable(m_enable_vbo && m_enable_shaders);
+			buf->setReleasable(m_enable_shaders);
 			buf->append(&p.vertices[0], p.vertices.size(),
 				&p.indices[0], p.indices.size());
 			if (buf->Releasable)
@@ -1252,8 +1251,7 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 
 		if (m_mesh[layer]) {
 			// Use VBO for mesh (this just would set this for ever buffer)
-			if (m_enable_vbo)
-				m_mesh[layer]->setHardwareMappingHint(scene::EHM_STATIC);
+			m_mesh[layer]->setHardwareMappingHint(scene::EHM_STATIC);
 		}
 	}
 
@@ -1269,11 +1267,9 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 MapBlockMesh::~MapBlockMesh()
 {
 	for (scene::IMesh *m : m_mesh) {
-		if (m_enable_vbo) {
-			for (u32 i = 0; i < m->getMeshBufferCount(); i++) {
-				scene::IMeshBuffer *buf = m->getMeshBuffer(i);
-				RenderingEngine::get_video_driver()->removeHardwareBuffer(buf);
-			}
+		for (u32 i = 0; i < m->getMeshBufferCount(); i++) {
+			scene::IMeshBuffer *buf = m->getMeshBuffer(i);
+			RenderingEngine::get_video_driver()->removeHardwareBuffer(buf);
 		}
 		m->drop();
 	}
@@ -1338,9 +1334,8 @@ bool MapBlockMesh::animate(bool faraway, float time, int crack,
 	// Day-night transition
 	if (!m_enable_shaders && (daynight_ratio != m_last_daynight_ratio)) {
 		// Force reload mesh to VBO
-		if (m_enable_vbo)
-			for (scene::IMesh *m : m_mesh)
-				m->setDirty();
+		for (scene::IMesh *m : m_mesh)
+			m->setDirty();
 		video::SColorf day_color;
 		get_sunlight_color(&day_color, daynight_ratio);
 

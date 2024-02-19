@@ -161,7 +161,6 @@ private:
 	IShaderSource *m_shdrsrc;
 
 	bool m_enable_shaders;
-	bool m_enable_vbo;
 	v3s16 m_camera_offset;
 
 	// Must animate() be called before rendering?

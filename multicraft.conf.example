@@ -2615,11 +2615,6 @@
 #    type: int min: 0 max: 128
 # transparency_sorting_distance = 16
 
-#    Enable vertex buffer objects.
-#    This should greatly improve graphics performance.
-#    type: bool
-# enable_vbo = true
-
 #    Radius of cloud area stated in number of 64 node cloud squares.
 #    Values larger than 26 will start to produce sharp cutoffs at cloud area corners.
 #    type: int min: 1 max: 62
