@@ -22,6 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "irrlichttypes_extrabloated.h"
 #include "irr_ptr.h"
 #include "util/string.h"
+#include <set>
 
 class GUIModalMenu;
 
@@ -110,6 +111,8 @@ private:
 
 #ifdef HAVE_TOUCHSCREENGUI
 	irr_ptr<gui::IGUIElement> m_hovered;
+	// Fingers that went down while this menu was open
+	std::set<u64> m_touch_ids;
 
 	void enter(gui::IGUIElement *element);
 	void leave();

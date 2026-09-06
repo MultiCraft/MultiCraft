@@ -365,7 +365,17 @@ bool GUIModalMenu::preprocessEvent(const SEvent &event)
 		irr_ptr<GUIModalMenu> holder;
 		holder.grab(this); // keep this alive until return (it might be dropped downstream [?])
 
-		switch ((int)event.TouchInput.touchedCount) {
+		if (event.TouchInput.Event == ETIE_PRESSED_DOWN)
+			m_touch_ids.insert(event.TouchInput.ID);
+		else if (!m_touch_ids.count(event.TouchInput.ID))
+			return true; // pressed before this menu opened, not ours to read
+
+		s32 touched = (s32)m_touch_ids.size();
+
+		if (event.TouchInput.Event == ETIE_LEFT_UP)
+			m_touch_ids.erase(event.TouchInput.ID);
+
+		switch (touched) {
 		case 1: {
 			if (event.TouchInput.Event == ETIE_PRESSED_DOWN || event.TouchInput.Event == ETIE_MOVED) {
 				m_pointer = v2s32(event.TouchInput.X, event.TouchInput.Y);
