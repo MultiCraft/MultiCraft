@@ -16,7 +16,7 @@ varying mediump vec2 varTexCoord;
 centroid varying vec2 varTexCoord;
 #endif
 #if POINT_LIGHTS
-varying vec3 eyeVec;
+varying vec3 pointPos;
 #endif
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	// shadow texture
@@ -43,7 +43,7 @@ varying vec3 eyeVec;
 #endif
 #if POINT_LIGHTS
 uniform mediump float fogDistance;
-// Light sources, one per column: xyz in view space, w = level / 15
+// Light sources, one per column: xyz from the camera in world axes, w = level / 15
 uniform mat4 pointLights;
 #ifdef SETTINGS_UNIFORMS
 // Lighting curve as the header spells it, fixed when the program is made
@@ -55,9 +55,16 @@ layout(constant_id = 21) const float lightBoostX = 0.0;
 layout(constant_id = 22) const float lightBoostY = 0.0;
 layout(constant_id = 23) const float lightBoostZ = 0.0;
 layout(constant_id = 24) const float lightScale = 1.0;
-#define LIGHT_CURVE vec4(lightCurveA, lightCurveB, lightCurveC, lightCurveGamma)
-#define LIGHT_BOOST vec3(lightBoostX, lightBoostY, lightBoostZ)
-#define LIGHT_SCALE lightScale
+#else
+// Read one by one: Adreno on Vulkan gets vectors made of specialization constants wrong
+#define lightCurveA LIGHT_CURVE.x
+#define lightCurveB LIGHT_CURVE.y
+#define lightCurveC LIGHT_CURVE.z
+#define lightCurveGamma LIGHT_CURVE.w
+#define lightBoostX LIGHT_BOOST.x
+#define lightBoostY LIGHT_BOOST.y
+#define lightBoostZ LIGHT_BOOST.z
+#define lightScale LIGHT_SCALE
 #endif
 // Maximum with a rounded corner, a plain max() shows the rim as a crease
 vec3 softMax(vec3 a, vec3 b)
@@ -69,18 +76,21 @@ vec3 softMax(vec3 a, vec3 b)
 
 float pointLight(vec4 light, vec3 pos)
 {
-	// One level per node, like spreading node light, but round
-	float level = light.w - length(light.xyz - pos) / 150.0;
+	// One level per node, halfway between straight and in steps between nodes, as node light
+	// spreads: a round spot reaches too far along the diagonals, steps alone draw a cross
+	vec3 away = light.xyz - pos;
+	vec3 steps = abs(away);
+	float level = light.w - (length(away) + steps.x + steps.y + steps.z) / 300.0;
 	if (level <= 0.0)
 		return 0.0;
 	// Brightness of that level, mirrors decode_light_f() in light.cpp
-	float lit = ((LIGHT_CURVE.x * level + LIGHT_CURVE.y) * level + LIGHT_CURVE.z) * level;
-	float spread = level - LIGHT_BOOST.y;
-	lit += LIGHT_BOOST.x * exp(LIGHT_BOOST.z * spread * spread);
+	float lit = ((lightCurveA * level + lightCurveB) * level + lightCurveC) * level;
+	float spread = level - lightBoostY;
+	lit += lightBoostX * exp(lightBoostZ * spread * spread);
 	lit = clamp(lit, 0.0, 1.0);
-	if (LIGHT_CURVE.w != 1.0)
-		lit = pow(lit, LIGHT_CURVE.w);
-	return lit * varColor.a * LIGHT_SCALE;
+	if (lightCurveGamma != 1.0)
+		lit = pow(lit, lightCurveGamma);
+	return lit * varColor.a * lightScale;
 }
 
 #ifdef SETTINGS_UNIFORMS
@@ -499,8 +509,7 @@ void main(void)
 	}
 #endif
 #if POINT_LIGHTS
-	// The fragment in view space, as eyeVec carries it for the fog
-	vec3 pos = -eyeVec * fogDistance;
+	vec3 pos = pointPos;
 	for (int i = 0; i < POINT_LIGHTS; i++) {
 		// The sources come brightest first, the absent ones last
 		if (pointLights[i].w <= 0.0)
@@ -537,8 +546,9 @@ void main(void)
 	// should be more efficient as well.
 	// Note: clarity = (1 - fogginess)
 	if (fogDistance > 0.0) { // -1.0 means disabled
+		// Divided first, as a far fragment squared overflows mediump
 		float clarity = clamp(fogShadingParameter
-			- fogShadingParameter * length(eyeVec), 0.0, 1.0);
+			- fogShadingParameter * length(pointPos / fogDistance), 0.0, 1.0);
 		col = mix(skyBgColor, col, clarity);
 	}
 #else

@@ -18,7 +18,8 @@ varying mediump vec2 varTexCoord;
 centroid varying vec2 varTexCoord;
 #endif
 #if POINT_LIGHTS
-varying vec3 eyeVec;
+// The vertex from the camera in world axes
+varying vec3 pointPos;
 #else
 #ifdef SETTINGS_UNIFORMS
 uniform float fogShadingParameter;
@@ -203,7 +204,10 @@ void main(void)
 #endif
 
 #if POINT_LIGHTS
-	eyeVec = -(mWorldView * inVertexPosition).xyz / fogDistance;
+	vec3 view = (mWorldView * inVertexPosition).xyz;
+	// Back to world axes by the transposed rotation of mWorldView, as mWorld only moves a map block
+	pointPos = vec3(dot(view, mWorldView[0].xyz), dot(view, mWorldView[1].xyz),
+		dot(view, mWorldView[2].xyz));
 #endif
 #ifdef ENABLE_DYNAMIC_SHADOWS
 	worldPosition = (mWorld * inVertexPosition).xyz;

@@ -514,13 +514,13 @@ void GameGlobalShaderConstantSetter::updateFrameConstants()
 			s_frame.has_minimap = true;
 		}
 
-		// In view space, where eyeVec puts the fragment; the environment gives them brightest first
-		const core::matrix4 &view = m_client->getCamera()->getCameraNode()->getViewMatrix();
+		// From the camera in world axes, where pointPos puts the fragment; the environment gives
+		// them brightest first
+		const v3f camera = m_client->getCamera()->getPosition();
 		const auto &lights = m_client->getEnv().getPointLights();
 		for (u32 i = 0; i < MAX_POINT_LIGHTS; i++) {
 			if (i < lights.size()) {
-				v3f pos = lights[i].pos - offset;
-				view.transformVect(pos);
+				const v3f pos = lights[i].pos - camera;
 				pos.getAs3Values(&s_frame.point_lights[i * 4]);
 				s_frame.point_lights[i * 4 + 3] = lights[i].level / (float)LIGHT_SUN;
 			} else {

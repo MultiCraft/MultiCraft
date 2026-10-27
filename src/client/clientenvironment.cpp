@@ -141,7 +141,9 @@ u8 ClientEnvironment::getPointLightLevel(const v3f &pos) const
 {
 	u8 level = 0;
 	for (const PointLight &pl : m_point_lights) {
-		f32 nodes = pl.pos.getDistanceFrom(pos) / BS;
+		// Halfway between straight and in steps between nodes, as the node shader has it
+		const v3f d = pl.pos - pos;
+		f32 nodes = (d.getLength() + std::fabs(d.X) + std::fabs(d.Y) + std::fabs(d.Z)) / (2 * BS);
 		if (nodes < pl.level)
 			level = MYMAX(level, (u8)(pl.level - nodes));
 	}

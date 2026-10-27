@@ -769,6 +769,7 @@ void registerPrecompiledShaders(video::IVideoDriver *driver)
 	// The programs build anew when a game starts with the setting changed in the main menu
 	driver->setPrecompiledConstant(16, g_settings->getBool("tone_mapping"));
 	// The point light curve, as a program built on the device reads it from its header
+	set_light_table(g_settings->getFloat("display_gamma"));
 	const std::array<float, 8> light = pointLightCurve();
 	for (u32 i = 0; i < light.size(); i++)
 		driver->setPrecompiledConstant(17 + i, asSpelled(light[i]));
