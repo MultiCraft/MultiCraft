@@ -452,6 +452,13 @@ void Client::handleCommand_ChatMessage(NetworkPacket *pkt)
 	chatMessage->timestamp = static_cast<std::time_t>(timestamp);
 
 	chatMessage->type = (ChatMessageType) message_type;
+#if defined(__ANDROID__) || defined(__APPLE__)
+	// The commands the player may use, for the chat console
+	if (takeChatCommands(chatMessage->message)) {
+		delete chatMessage;
+		return;
+	}
+#endif
 
 	// @TODO send this to CSM using ChatMessage object
 	if (modsLoaded() && m_script->on_receiving_message(
@@ -1712,7 +1719,9 @@ void Client::handleCommand_ModChannelMsg(NetworkPacket *pkt)
 		return;
 	}
 
-	m_script->on_modchannel_message(channel_name, sender, channel_msg);
+	// The chat console joins a channel even without client mods
+	if (modsLoaded())
+		m_script->on_modchannel_message(channel_name, sender, channel_msg);
 }
 
 void Client::handleCommand_ModChannelSignal(NetworkPacket *pkt)
@@ -1732,6 +1741,13 @@ void Client::handleCommand_ModChannelSignal(NetworkPacket *pkt)
 			m_modchannel_mgr->setChannelState(channel, MODCHANNEL_STATE_READ_WRITE);
 			infostream << "Server ack our mod channel join on channel `" << channel
 				<< "`, joining." << std::endl;
+#if defined(__ANDROID__) || defined(__APPLE__)
+			// The chat console joins only to ask for the commands
+			if (channel == CHAT_COMMANDS_CHANNEL) {
+				sendModChannelMessage(channel, "");
+				leaveModChannel(channel);
+			}
+#endif
 			break;
 		case MODCHANNEL_SIGNAL_JOIN_FAILURE:
 			// Unable to join, remove channel
@@ -1781,7 +1797,7 @@ void Client::handleCommand_ModChannelSignal(NetworkPacket *pkt)
 	}
 
 	// If signal is valid, forward it to client side mods
-	if (valid_signal)
+	if (valid_signal && modsLoaded())
 		m_script->on_modchannel_signal(channel, signal);
 }
 

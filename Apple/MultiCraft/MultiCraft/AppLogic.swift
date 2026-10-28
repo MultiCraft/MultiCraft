@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 
 final class AppLogic: NSObject {
 	static let shared = AppLogic()
@@ -33,6 +34,10 @@ public func getSecretKey(key: UnsafePointer<CChar>) -> UnsafePointer<CChar> {
 	return ("dummy" as NSString).utf8String!
 }
 
+public func showCharacterPalette() {
+	NSApp.orderFrontCharacterPalette(nil)
+}
+
 public func finishGame(msg: UnsafePointer<CChar>) -> Never {
 	AppLogic.log(message: String(cString: msg))
 
@@ -44,4 +49,16 @@ public func finishGame(msg: UnsafePointer<CChar>) -> Never {
 	while true {
 		RunLoop.current.run(until: Date.distantFuture)
 	}
+}
+
+// For what only SwiftUI may ask the player; the result removes the view, nil without a window
+@MainActor
+func addHiddenView(_ view: some View) -> (() -> Void)? {
+	guard let content = (NSApp.keyWindow ?? NSApp.mainWindow)?.contentView else {
+		return nil
+	}
+	let host = NSHostingView(rootView: view)
+	host.frame = NSRect(x: 0, y: 0, width: 1, height: 1)
+	content.addSubview(host)
+	return { host.removeFromSuperview() }
 }

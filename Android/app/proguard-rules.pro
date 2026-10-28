@@ -37,6 +37,12 @@
 	boolean isGooglePC();
 	java.lang.String getRecommendedDriver();
 	void vibrationEffect(int);
+	void showEditMenu(int, int, int, int, java.lang.String);
+	void showConsoleField(int, int, int, int, java.lang.String, java.lang.String);
+	void hideConsoleField();
+	void replaceConsoleFieldText(java.lang.String, java.lang.String);
+	void hideConsoleKeyboard();
+	int getConsoleFieldHeight(int);
 }
 -keepclasseswithmembernames,includedescriptorclasses class * {
 	native <methods>;

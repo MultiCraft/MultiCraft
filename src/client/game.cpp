@@ -2315,7 +2315,7 @@ void Game::openConsole(float scale, const wchar_t *line)
 	if (porting::isInputDialogActive())
 		return;
 
-	if (!porting::hasRealKeyboard())
+	if (!porting::hasRealKeyboard() && !GUIChatConsole::usesConsoleField())
 		porting::showInputDialog("", "", 2, "chat");
 
 	if (g_settings->getFloat("console_message_height") == 0.0f)
@@ -2335,7 +2335,10 @@ void Game::handleTouchChatInput()
 	if (porting::getInputDialogOwner() == "chat" &&
 			!porting::isInputDialogActive()) {
 		std::string text = porting::getInputDialogValue();
-		client->typeChatMessage(utf8_to_wide(text));
+		const std::wstring line = utf8_to_wide(text);
+		client->typeChatMessage(line);
+		// The console offers the commands of the history to tap
+		chat_backend->getPrompt().addToHistory(line);
 		if (!text.empty() && gui_chat_console->isOpen()) {
 			gui_chat_console->closeConsole();
 		}

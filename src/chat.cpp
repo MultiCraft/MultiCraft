@@ -28,6 +28,45 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "util/strfnd.h"
 #include "util/string.h"
 #include "util/numeric.h"
+#if defined(__ANDROID__) || defined(__APPLE__)
+#include "player.h"
+#include <cstring>
+#include <cwchar>
+
+// Lines of one name make a group for 5 minutes
+static constexpr std::time_t GROUP_TIME = 300;
+
+// A row may end beside these: CJK, Hangul, kana, full-width forms and emoji
+static bool breaksBeside(wchar_t c)
+{
+	return (c >= 0x1100 && c <= 0x115F) || (c >= 0x2E80 && c <= 0xA4CF) ||
+			(c >= 0xAC00 && c <= 0xD7A3) || (c >= 0xF900 && c <= 0xFAFF) ||
+			(c >= 0xFE30 && c <= 0xFE4F) || (c >= 0xFF00 && c <= 0xFF60) ||
+			(c >= 0xFFE0 && c <= 0xFFE6) || (c >= 0x2600 && c <= 0x27BF) ||
+			(c >= 0x1F000 && c <= 0x1FAFF) || (c >= 0x20000 && c <= 0x3FFFD);
+}
+
+// No row starts with these: what joins the character before it, and closing punctuation
+static bool joinsBefore(wchar_t c)
+{
+	return c == 0x200D || c == 0xFE0E || c == 0xFE0F || c == 0x20E3 ||
+			(c >= 0x1F3FB && c <= 0x1F3FF) || (c >= 0xE0020 && c <= 0xE007F) ||
+			(c != 0 && std::wcschr(L"!),.:;?]}\u3001\u3002\u3009\u300B\u300D\u300F\u3011"
+					L"\u3015\uFF01\uFF09\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F\uFF3D\uFF5D", c));
+}
+
+// No row ends with these opening brackets
+static bool joinsAfter(wchar_t c)
+{
+	return c != 0 && std::wcschr(L"([{\u3008\u300A\u300C\u300E\u3010\u3014\uFF08\uFF3B"
+			L"\uFF5B", c);
+}
+
+static bool isFlagHalf(wchar_t c)
+{
+	return c >= 0x1F1E6 && c <= 0x1F1FF;
+}
+#endif
 
 ChatBuffer::ChatBuffer(u32 scrollback):
 	m_scrollback(scrollback)
@@ -54,6 +93,17 @@ void ChatBuffer::addLine(const std::wstring &name, const std::wstring &text)
 	m_lines_modified = true;
 
 	ChatLine line(name, text, m_current_line_index);
+#if (defined(__ANDROID__) || defined(__APPLE__)) && !defined(SERVER)
+	// Lines of one name make a group for 5 minutes from its first line; the server's terminal
+	// keeps the level on every log line
+	if (!line.name.empty() && !m_unformatted.empty()) {
+		size_t first = m_unformatted.size() - 1;
+		while (first > 0 && m_unformatted[first].continued)
+			--first;
+		line.continued = line.name.getString() == m_unformatted.back().name.getString() &&
+				line.time - m_unformatted[first].time < GROUP_TIME;
+	}
+#endif
 	m_unformatted.push_back(line);
 	m_current_line_index++;
 
@@ -122,6 +172,13 @@ void ChatBuffer::deleteOldest(u32 count)
 
 	m_unformatted.erase(m_unformatted.begin(), m_unformatted.begin() + del_unformatted);
 	m_formatted.erase(m_formatted.begin(), m_formatted.begin() + del_formatted);
+#if defined(__ANDROID__) || defined(__APPLE__)
+	// The first line left shows its sender again
+	if (!m_unformatted.empty() && m_unformatted.front().continued) {
+		m_unformatted.front().continued = false;
+		del_formatted = std::max<s32>(0, (s32)del_formatted - reformatLine(m_unformatted.front()));
+	}
+#endif
 
 	if (del_unformatted > 0)
 		m_lines_modified = true;
@@ -274,6 +331,18 @@ u32 ChatBuffer::formatChatLine(const ChatLine& line, u32 cols,
 		// Very long names
 		hanging_indentation = 2;
 	}
+#if defined(__ANDROID__) || defined(__APPLE__)
+	// Rows under the text start where the text after "<name> " does, by its width
+	if (!line.name.empty()) {
+		const u32 sender = getColumns(L"<" + line.name.getString() + L"> ");
+		hanging_indentation = sender <= cols / 2 ? sender : 2;
+	}
+	// A line of the same name leaves it out, its text starts under the text above
+	if (line.continued) {
+		next_frags.clear();
+		out_column = hanging_indentation;
+	}
+#endif
 	//EnrichedString line_text(line.text);
 
 	next_line.first = true;
@@ -293,6 +362,43 @@ u32 ChatBuffer::formatChatLine(const ChatLine& line, u32 cols,
 			if (frag.column == INT_MAX)
 				mark_newline = true;
 
+#if defined(__ANDROID__) || defined(__APPLE__)
+			// Wide characters take more than a column, a split goes after a space if it can
+			const std::wstring &text = frag.text.getString();
+			const u32 columns = getColumns(text);
+			if (columns <= cols - out_column) {
+				frag.column = out_column;
+				next_line.fragments.push_back(frag);
+				out_column += columns;
+				next_frags.erase(next_frags.begin());
+			} else {
+				// The row ends after a space, a space right after the part that fits too, or
+				// beside CJK or emoji
+				u32 fit = getFittingChars(text, cols - out_column);
+				for (u32 end = std::min<u32>(fit + 1, text.size()); end > 0; --end) {
+					if (text[end - 1] == L' ' || (end <= fit && breaksAt(text, end))) {
+						fit = end;
+						break;
+					}
+				}
+				// A character wider than an empty row still goes there
+				if (fit == 0 && next_line.fragments.empty())
+					fit = 1;
+				if (fit > 0) {
+					// A space past the row's end leaves nothing for the next row
+					const bool whole = fit == text.size();
+					temp_frag.text = frag.text.substr(0, fit);
+					temp_frag.column = out_column;
+					temp_frag.weblink = frag.weblink;
+					next_line.fragments.push_back(temp_frag);
+					frag.text = frag.text.substr(fit);
+					frag.column = 0;
+					if (whole)
+						next_frags.erase(next_frags.begin());
+				}
+				out_column = cols;
+			}
+#else
 			if (frag.text.size() <= cols - out_column) {
 				// Fragment fits into current line
 				frag.column = out_column;
@@ -311,6 +417,7 @@ u32 ChatBuffer::formatChatLine(const ChatLine& line, u32 cols,
 				frag.column = 0;
 				out_column = cols;
 			}
+#endif
 
 			if (out_column == cols || mark_newline) {
 				// End the current line
@@ -330,6 +437,13 @@ u32 ChatBuffer::formatChatLine(const ChatLine& line, u32 cols,
 
 		const std::wstring &linestring = line.text.getString();
 		u32 remaining_in_output = cols - out_column;
+#if defined(__ANDROID__) || defined(__APPLE__)
+		// Counted in characters below, as many as fit by their widths, one at least on an
+		// empty row
+		if (remaining_in_output > 0)
+			remaining_in_output = std::max<u32>(next_line.fragments.empty() ? 1 : 0,
+					getFittingChars(linestring, remaining_in_output, in_pos));
+#endif
 		size_t http_pos = std::wstring::npos;
 		mark_newline = false;  // now using this to SET line-end frag
 
@@ -391,6 +505,20 @@ u32 ChatBuffer::formatChatLine(const ChatLine& line, u32 cols,
 				frag_length = http_pos;
 			}
 
+#if defined(__ANDROID__) || defined(__APPLE__)
+			// A space right after the part that fits ends it, or beside CJK or emoji the row
+			// may end
+			if (http_pos >= remaining_in_output && frag_length < remaining_in_input) {
+				if (iswspace(linestring[in_pos + frag_length]))
+					space_pos = frag_length;
+				for (u32 end = frag_length; end > space_pos + 1; --end) {
+					if (breaksAt(linestring, in_pos + end)) {
+						space_pos = end - 1;
+						break;
+					}
+				}
+			}
+#endif
 			// Include trailing space in current frag
 			if (space_pos != 0 && frag_length < remaining_in_input)
 				frag_length = space_pos + 1;
@@ -761,6 +889,99 @@ ChatBackend::ChatBackend():
 	m_prompt(L"]", 500)
 {
 }
+#if defined(__ANDROID__) || defined(__APPLE__)
+
+bool isPlayerNameChar(wchar_t c)
+{
+	return c > 0 && c < 128 && std::strchr(PLAYERNAME_ALLOWED_CHARS, (char)c);
+}
+
+void ChatBuffer::setCharWidth(std::function<u32(wchar_t)> width, u32 column)
+{
+	m_char_width = std::move(width);
+	m_column_width = std::max<u32>(column, 1);
+	// Rows there already wrap again, as reformat does for a new number of columns
+	if (m_rows > 0) {
+		const u32 cols = m_cols;
+		m_cols = 0;
+		reformat(cols, m_rows);
+	}
+}
+
+u32 ChatBuffer::getColumns(const std::wstring &text) const
+{
+	if (!m_char_width)
+		return text.size();
+	u32 width = 0;
+	for (wchar_t c : text)
+		width += m_char_width(c);
+	return (width + m_column_width - 1) / m_column_width;
+}
+
+bool ChatBuffer::breaksAt(const std::wstring &text, size_t i) const
+{
+	const wchar_t before = text[i - 1], after = text[i];
+	if (before == 0x200D || joinsAfter(before) || joinsBefore(after) ||
+			(m_char_width && m_char_width(after) == 0))
+		return false;
+	// The two halves of a flag stay together
+	if (isFlagHalf(before) && isFlagHalf(after)) {
+		size_t halves = 1;
+		while (halves < i && isFlagHalf(text[i - 1 - halves]))
+			++halves;
+		return halves % 2 == 0;
+	}
+	return breaksBeside(before) || breaksBeside(after);
+}
+
+u32 ChatBuffer::getFittingChars(const std::wstring &text, u32 columns, size_t start) const
+{
+	if (!m_char_width)
+		return std::min<size_t>(text.size() - start, columns);
+	u32 chars = 0;
+	for (u32 width = 0; start + chars < text.size(); ++chars) {
+		width += m_char_width(text[start + chars]);
+		if (width > columns * m_column_width)
+			break;
+	}
+	return chars;
+}
+
+bool ChatBuffer::swapLineText(int line_index, EnrichedString &text)
+{
+	if (m_unformatted.empty() || line_index < m_unformatted.front().line_index ||
+			line_index > m_unformatted.back().line_index)
+		return false;
+	ChatLine &line = m_unformatted[line_index - m_unformatted.front().line_index];
+	std::swap(line.text, text);
+	// The view stays on its rows, or at the bottom
+	const bool bottom = m_scroll == getBottomScrollPos();
+	const auto first = std::find_if(m_formatted.begin(), m_formatted.end(),
+			[&](const ChatFormattedLine &row) { return row.line_index == line_index; });
+	const bool above = first - m_formatted.begin() < m_scroll;
+	const s32 gained = reformatLine(line);
+	if (bottom)
+		scrollBottom();
+	else
+		scrollAbsolute(m_scroll + (above ? gained : 0));
+	m_lines_modified = true;
+	return true;
+}
+
+s32 ChatBuffer::reformatLine(const ChatLine &line)
+{
+	if (m_rows == 0)
+		return 0;
+	auto of_line = [&](const ChatFormattedLine &row) { return row.line_index == line.line_index; };
+	auto begin = std::find_if(m_formatted.begin(), m_formatted.end(), of_line);
+	auto end = std::find_if_not(begin, m_formatted.end(), of_line);
+	std::vector<ChatFormattedLine> formatted;
+	formatChatLine(line, m_cols, formatted);
+	const s32 gained = (s32)formatted.size() - (s32)(end - begin);
+	m_formatted.insert(m_formatted.erase(begin, end), formatted.begin(), formatted.end());
+	return gained;
+}
+#endif
 
 void ChatBackend::addMessage(const std::wstring &name, std::wstring text)
 {

@@ -162,7 +162,7 @@ LOCAL_SRC_FILES := \
 	../../src/gui/guiButton.cpp                    \
 	../../src/gui/guiButtonImage.cpp               \
 	../../src/gui/guiButtonItemImage.cpp           \
-	../../src/gui/guiChatConsole.cpp               \
+	../../src/gui/guiChatConsole_mc.cpp            \
 	../../src/gui/guiEditBox.cpp                   \
 	../../src/gui/guiEditBoxWithScrollbar.cpp      \
 	../../src/gui/guiEngine.cpp                    \

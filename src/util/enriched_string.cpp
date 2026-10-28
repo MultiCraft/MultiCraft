@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 */
 
 #include "enriched_string.h"
+#include "util/hex.h"
 #include "util/string.h"
 #include "debug.h"
 #include "log.h"
@@ -215,6 +216,21 @@ const std::vector<SColor> &EnrichedString::getColors() const
 const std::wstring &EnrichedString::getString() const
 {
 	return m_string;
+}
+
+std::wstring EnrichedString::getEscaped() const
+{
+	std::wstring escaped;
+	for (size_t i = 0; i < m_string.size(); ++i) {
+		if (i < m_colors.size() && (i == 0 || m_colors[i] != m_colors[i - 1])) {
+			const SColor &color = m_colors[i];
+			const char rgba[] = {(char)color.getRed(), (char)color.getGreen(),
+					(char)color.getBlue(), (char)color.getAlpha()};
+			escaped += L"\x1b(c@#" + utf8_to_wide(hex_encode(rgba, sizeof(rgba))) + L")";
+		}
+		escaped += m_string[i];
+	}
+	return escaped;
 }
 
 void EnrichedString::updateDefaultColor()

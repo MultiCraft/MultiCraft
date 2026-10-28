@@ -352,6 +352,28 @@ void ScriptApiClient::on_update(const std::string &key, const std::string &value
 	runCallbacks(2, RUN_CALLBACKS_MODE_FIRST);
 }
 
+std::vector<ChatCommandText> ScriptApiClient::get_chat_commands()
+{
+	SCRIPTAPI_PRECHECKHEADER
+
+	std::vector<ChatCommandText> commands;
+	lua_getglobal(L, "core");
+	lua_getfield(L, -1, "registered_chatcommands");
+	if (!lua_istable(L, -1))
+		return commands;
+	lua_pushnil(L);
+	while (lua_next(L, -2)) {
+		if (lua_type(L, -2) == LUA_TSTRING && lua_istable(L, -1)) {
+			std::string params, description;
+			getstringfield(L, -1, "params", params);
+			getstringfield(L, -1, "description", description);
+			commands.emplace_back(readParam<std::string>(L, -2), params, description);
+		}
+		lua_pop(L, 1);
+	}
+	return commands;
+}
+
 void ScriptApiClient::setEnv(ClientEnvironment *env)
 {
 	ScriptApiBase::setEnv(env);

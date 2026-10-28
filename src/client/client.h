@@ -294,6 +294,25 @@ public:
 	{
 		return m_env.getPlayerNames();
 	}
+#if defined(__ANDROID__) || defined(__APPLE__)
+
+	// A command the player may use, its syntax and what it does, translated
+	struct ChatCommand
+	{
+		std::wstring name;
+		std::wstring params;
+		std::wstring description;
+	};
+	const std::vector<ChatCommand> &getChatCommands() const { return m_chat_commands; }
+	// The mod channel the chat console asks on for them
+	static constexpr const char *CHAT_COMMANDS_CHANNEL = "__builtin:command_list";
+	void requestChatCommands();
+	// Takes them from the builtin's chat message, false for other messages
+	bool takeChatCommands(const std::wstring &message);
+	// Those of the client's mods, called with ".", as they were at the last update
+	const std::vector<ChatCommand> &getLocalChatCommands() const { return m_local_chat_commands; }
+	void updateLocalChatCommands();
+#endif
 
 	float getAnimationTime();
 
@@ -539,6 +558,10 @@ private:
 	u32 m_last_chat_message_sent;
 	float m_chat_message_allowance = 5.0f;
 	std::queue<ChatMessage *> m_chat_queue;
+#if defined(__ANDROID__) || defined(__APPLE__)
+	std::vector<ChatCommand> m_chat_commands;
+	std::vector<ChatCommand> m_local_chat_commands;
+#endif
 
 	// The authentication methods we can use to enter sudo mode (=change password)
 	u32 m_sudo_auth_methods;

@@ -59,6 +59,10 @@ public:
 #if defined(__ANDROID__) || defined(__IOS__)
 	virtual bool getTouchUIInput() { return false; }
 #endif
+#ifdef HAVE_TOUCHSCREENGUI
+	static bool convertToMouseEvent(SEvent &mouse_event, ETOUCH_INPUT_EVENT touch_event,
+			v2s32 pointer) noexcept;
+#endif
 
 protected:
 	virtual std::wstring getLabelByID(s32 id) = 0;
@@ -107,7 +111,6 @@ private:
 #ifdef HAVE_TOUCHSCREENGUI
 	irr_ptr<gui::IGUIElement> m_hovered;
 
-	bool convertToMouseEvent(SEvent &mouse_event, ETOUCH_INPUT_EVENT touch_event) const noexcept;
 	void enter(gui::IGUIElement *element);
 	void leave();
 #endif

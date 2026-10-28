@@ -35,8 +35,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "config.h"
 #include "filesys.h"
 #include "log.h"
+#include "util/string.h"
 
 #include <atomic>
+#include <mutex>
 #include <sstream>
 #include <exception>
 #include <cstdlib>
@@ -110,6 +112,27 @@ extern "C" {
 		const std::string key_str = readJavaString(env, key);
 		const std::string value_str = readJavaString(env, value);
 		external_update(key_str.c_str(), value_str.c_str());
+	}
+	static std::atomic<bool> console_field_send = false;
+	JNIEXPORT void JNICALL Java_com_multicraft_game_GameActivity_consoleFieldSend(
+			JNIEnv *env, jclass clazz)
+	{
+		console_field_send = true;
+	}
+	static std::mutex console_field_mutex;
+	static std::string console_field_text;
+	JNIEXPORT void JNICALL Java_com_multicraft_game_GameActivity_setConsoleFieldText(
+			JNIEnv *env, jclass clazz, jstring text)
+	{
+		std::string line = readJavaString(env, text);
+		MutexAutoLock lock(console_field_mutex);
+		console_field_text = std::move(line);
+	}
+	static std::atomic<int> keyboard_top = 0;
+	JNIEXPORT void JNICALL Java_com_multicraft_game_GameActivity_setKeyboardTop(
+			JNIEnv *env, jclass clazz, jint top)
+	{
+		keyboard_top = top;
 	}
 	std::atomic<bool> is_input_dialog_active = false;
 	JNIEXPORT void JNICALL Java_com_multicraft_game_GameActivity_setInputDialogActive(
@@ -291,6 +314,94 @@ void showToast(const std::string &msg)
 		return;
 
 	SDL_ShowAndroidToast(msg.c_str(), 1, -1, 0, 0);
+}
+
+bool hasEditMenu()
+{
+	return true;
+}
+
+void showEditMenu(const core::rect<s32> &rect, const std::string &marked)
+{
+	static const jmethodID show = jnienv->GetMethodID(activityClass, "showEditMenu",
+			"(IIIILjava/lang/String;)V");
+	FATAL_ERROR_IF(show == nullptr, "porting::showEditMenu unable to find Java method");
+	jstring jmarked = getJniString(marked);
+	jnienv->CallVoidMethod(activityObj, show, rect.UpperLeftCorner.X, rect.UpperLeftCorner.Y,
+			rect.LowerRightCorner.X, rect.LowerRightCorner.Y, jmarked);
+	jnienv->DeleteLocalRef(jmarked);
+}
+
+void showConsoleField(const core::rect<s32> &box, s32 line_height, const std::string &hint,
+		const std::string &text)
+{
+	static const jmethodID show = jnienv->GetMethodID(activityClass, "showConsoleField",
+			"(IIIILjava/lang/String;Ljava/lang/String;)V");
+	FATAL_ERROR_IF(show == nullptr, "porting::showConsoleField unable to find Java method");
+	jstring jhint = getJniString(hint);
+	jstring jtext = getJniString(text);
+	jnienv->CallVoidMethod(activityObj, show, box.UpperLeftCorner.X, box.UpperLeftCorner.Y,
+			box.getWidth(), line_height, jhint, jtext);
+	jnienv->DeleteLocalRef(jhint);
+	jnienv->DeleteLocalRef(jtext);
+}
+
+bool takeConsoleFieldSend()
+{
+	return console_field_send.exchange(false);
+}
+
+void hideConsoleField()
+{
+	static const jmethodID hide = jnienv->GetMethodID(activityClass, "hideConsoleField", "()V");
+	FATAL_ERROR_IF(hide == nullptr, "porting::hideConsoleField unable to find Java method");
+	jnienv->CallVoidMethod(activityObj, hide);
+}
+
+void replaceConsoleFieldText(const std::string &old, const std::string &text)
+{
+	// The game reads the new line at once, before the field changes
+	{
+		MutexAutoLock lock(console_field_mutex);
+		if (str_starts_with(console_field_text, old))
+			console_field_text = text + console_field_text.substr(old.size());
+	}
+	static const jmethodID replace = jnienv->GetMethodID(activityClass,
+			"replaceConsoleFieldText", "(Ljava/lang/String;Ljava/lang/String;)V");
+	FATAL_ERROR_IF(replace == nullptr,
+			"porting::replaceConsoleFieldText unable to find Java method");
+	jstring jold = getJniString(old);
+	jstring jtext = getJniString(text);
+	jnienv->CallVoidMethod(activityObj, replace, jold, jtext);
+	jnienv->DeleteLocalRef(jold);
+	jnienv->DeleteLocalRef(jtext);
+}
+
+std::string getConsoleFieldText()
+{
+	MutexAutoLock lock(console_field_mutex);
+	return console_field_text;
+}
+
+void hideConsoleKeyboard()
+{
+	static const jmethodID hide = jnienv->GetMethodID(activityClass, "hideConsoleKeyboard",
+			"()V");
+	FATAL_ERROR_IF(hide == nullptr, "porting::hideConsoleKeyboard unable to find Java method");
+	jnienv->CallVoidMethod(activityObj, hide);
+}
+
+s32 getKeyboardTop()
+{
+	return keyboard_top;
+}
+
+s32 getConsoleFieldHeight(s32 line_height)
+{
+	static const jmethodID height = jnienv->GetMethodID(activityClass, "getConsoleFieldHeight",
+			"(I)I");
+	FATAL_ERROR_IF(height == nullptr, "porting::getConsoleFieldHeight unable to find Java method");
+	return jnienv->CallIntMethod(activityObj, height, line_height);
 }
 
 float getScreenScale()

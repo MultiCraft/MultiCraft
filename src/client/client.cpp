@@ -62,6 +62,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "chatmessage.h"
 #include "translation.h"
 #include "content/mod_configuration.h"
+#if defined(__ANDROID__) || defined(__APPLE__)
+#include "util/base64.h"
+#include <json/json.h>
+#endif
 
 extern gui::IGUIEnvironment* guienv;
 
@@ -2280,3 +2284,72 @@ ModChannel* Client::getModChannel(const std::string &channel)
 {
 	return m_modchannel_mgr->getModChannel(channel);
 }
+#if defined(__ANDROID__) || defined(__APPLE__)
+
+void Client::requestChatCommands()
+{
+	// The request goes once the server lets in, servers without mod channels do not
+	joinModChannel(CHAT_COMMANDS_CHANNEL);
+}
+
+bool Client::takeChatCommands(const std::wstring &message)
+{
+	// The builtin answers in a chat message that starts with the channel's name between \x01
+	const std::wstring prefix = L"\x01" + utf8_to_wide(CHAT_COMMANDS_CHANNEL) + L"\x01";
+	if (message.rfind(prefix, 0) != 0)
+		return false;
+
+	// A long list comes compressed, as SSCSM sends it: zstd in base64 after \x04
+	std::string text = wide_to_utf8(message.substr(prefix.size()));
+	if (!text.empty() && text[0] == '\x04') {
+		const std::string packed = text.substr(1);
+		if (!base64_is_valid(packed))
+			return true;
+		std::istringstream is(base64_decode(packed), std::ios::binary);
+		std::ostringstream os(std::ios::binary);
+		try {
+			// A list takes far less, whatever the server sends
+			decompressZstd(is, os, 4 << 20);
+		} catch (SerializationError &) {
+			return true;
+		}
+		text = os.str();
+	}
+
+	Json::Value list;
+	Json::CharReaderBuilder builder;
+	std::istringstream json(text);
+	std::string errors;
+	if (!Json::parseFromStream(builder, json, &list, &errors) || !list.isArray())
+		return true;
+
+	// Their syntax and text may be server translations, shown as plain text
+	auto plain = [](const Json::Value &text) -> std::wstring {
+		if (!text.isString())
+			return L"";
+		return unescape_translate(utf8_to_wide(text.asString()));
+	};
+	m_chat_commands.clear();
+	for (const Json::Value &command : list) {
+		if (command.isArray() && command.size() >= 3 && command[0].isString())
+			m_chat_commands.push_back({utf8_to_wide(command[0].asString()),
+					plain(command[1]), plain(command[2])});
+	}
+	std::sort(m_chat_commands.begin(), m_chat_commands.end(),
+			[](const ChatCommand &a, const ChatCommand &b) { return a.name < b.name; });
+	return true;
+}
+
+void Client::updateLocalChatCommands()
+{
+	m_local_chat_commands.clear();
+	if (!m_mods_loaded || !m_script)
+		return;
+	for (const auto &[name, params, description] : m_script->get_chat_commands())
+		m_local_chat_commands.push_back({utf8_to_wide(name),
+				unescape_translate(utf8_to_wide(params)),
+				unescape_translate(utf8_to_wide(description))});
+	std::sort(m_local_chat_commands.begin(), m_local_chat_commands.end(),
+			[](const ChatCommand &a, const ChatCommand &b) { return a.name < b.name; });
+}
+#endif

@@ -247,12 +247,12 @@ static bool isChild(gui::IGUIElement *tocheck, gui::IGUIElement *parent)
 #ifdef HAVE_TOUCHSCREENGUI
 
 bool GUIModalMenu::convertToMouseEvent(
-		SEvent &mouse_event, ETOUCH_INPUT_EVENT touch_event) const noexcept
+		SEvent &mouse_event, ETOUCH_INPUT_EVENT touch_event, v2s32 pointer) noexcept
 {
 	mouse_event = {};
 	mouse_event.EventType = EET_MOUSE_INPUT_EVENT;
-	mouse_event.MouseInput.X = m_pointer.X;
-	mouse_event.MouseInput.Y = m_pointer.Y;
+	mouse_event.MouseInput.X = pointer.X;
+	mouse_event.MouseInput.Y = pointer.Y;
 	switch (touch_event) {
 	case ETIE_PRESSED_DOWN:
 		mouse_event.MouseInput.Event = EMIE_LMOUSE_PRESSED_DOWN;
@@ -389,7 +389,7 @@ bool GUIModalMenu::preprocessEvent(const SEvent &event)
 			}
 #endif
 			SEvent mouse_event;
-			if (!convertToMouseEvent(mouse_event, event.TouchInput.Event))
+			if (!convertToMouseEvent(mouse_event, event.TouchInput.Event, m_pointer))
 				return false;
 			bool ret = preprocessEvent(mouse_event);
 			if (!ret && focused)

@@ -1747,6 +1747,26 @@ void CGUITTFont::setInvisibleCharacters(const core::stringw& s)
 	Invisible = s;
 }
 
+core::recti CGUITTFont::getCharInk(const uint32_t ch)
+{
+	core::stringw text;
+	text.append(ch);
+	std::vector<ShapedRun> shaped = shapeText(text);
+	if (shaped.empty() || shaped[0].glyphs.empty())
+		return core::recti();
+	loadGlyphsForShapedText(shaped);
+
+	// As draw() places it
+	const ShapedGlyph &shaped_glyph = shaped[0].glyphs[0];
+	const auto it = Glyphs.find(makeGlyphKey(shaped_glyph.face_index, shaped_glyph.glyph_index));
+	if (it == Glyphs.end() || !it->second || !it->second->isLoaded)
+		return core::recti();
+	const SGUITTGlyph *glyph = it->second;
+	const core::vector2di corner(glyph->offset.X + shaped_glyph.x_offset,
+			font_metrics.ascender / 64 - glyph->offset.Y + shaped_glyph.y_offset);
+	return core::recti(corner, glyph->source_rect.getSize());
+}
+
 video::IImage* CGUITTFont::createTextureFromChar(const uint32_t& ch)
 {
 	core::stringw temp_text;

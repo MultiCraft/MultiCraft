@@ -29,6 +29,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <sstream>
 #include <iomanip>
 #include <cctype>
+#include <cwctype>
 #include <unordered_map>
 
 class Translations;
@@ -284,6 +285,23 @@ inline std::string lowercase(const std::string &str)
 
 	for (char i : str)
 		s2 += tolower(i);
+
+	return s2;
+}
+
+
+/**
+ * @param str
+ * @return A copy of \p str converted to all lowercase characters.
+ */
+inline std::wstring lowercase(const std::wstring &str)
+{
+	std::wstring s2;
+
+	s2.reserve(str.size());
+
+	for (wchar_t i : str)
+		s2 += towlower(i);
 
 	return s2;
 }

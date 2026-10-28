@@ -371,6 +371,47 @@ std::string getSecretKey(const std::string &key);
 float getScreenScale();
 
 NORETURN void finishGame(const std::string &exc);
+
+bool hasChatTranslation();
+//! Finds a chat line's language, or asked translates it into the system's language
+void translateChatLine(int line_index, const std::string &text, bool asked = false);
+//! A finished translation and its line, false without one
+bool takeChatTranslation(int &line_index, std::string &text);
+//! A line in a foreign language that can be translated, false without one
+bool takeChatTranslatable(int &line_index);
+#endif
+#if defined(__ANDROID__) || defined(__IOS__)
+
+//! The system has an edit menu, iOS 15 has none
+bool hasEditMenu();
+//! The system's "Copy" beside rect [pixels]; iOS 15 has none and copies at once
+void showEditMenu(const core::rect<s32> &rect, const std::string &marked);
+
+//! Shows the chat console's field in box [pixels] with hint and text, or moves it there
+void showConsoleField(const core::rect<s32> &box, s32 line_height, const std::string &hint,
+		const std::string &text);
+//! The field's send key was pressed since the last call
+bool takeConsoleFieldSend();
+void hideConsoleField();
+//! Changes the field's line from old to text if it still starts with old, typing after old
+//! stays; the cursor goes to the end and the keyboard shows
+void replaceConsoleFieldText(const std::string &old, const std::string &text);
+//! Hides the keyboard, the field stays
+void hideConsoleKeyboard();
+std::string getConsoleFieldText();
+
+//! Where the docked keyboard begins [pixels], 0 without one
+s32 getKeyboardTop();
+
+//! The height of the field's box for the console's line height [pixels]
+s32 getConsoleFieldHeight(s32 line_height);
+#endif
+#if defined(__MACH__) && defined(__APPLE__) && !defined(__IOS__)
+
+/**
+ * Opens the system emoji and symbols picker at the button, in pixels, or where the text input is
+ */
+void showCharacterPalette(const core::rect<s32> &button = core::rect<s32>());
 #endif
 
 /**

@@ -56,6 +56,8 @@ public:
 	const wchar_t *c_str() const;
 	const std::vector<video::SColor> &getColors() const;
 	const std::wstring &getString() const;
+	// The text with a color escape wherever its color changes
+	std::wstring getEscaped() const;
 
 	inline void setDefaultColor(video::SColor color)
 	{

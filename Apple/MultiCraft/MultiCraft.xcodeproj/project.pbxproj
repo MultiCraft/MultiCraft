@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3E91CEF890FD4D4F19E7B543 /* ChatTranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 172BC0863E316177C26F0EE5 /* ChatTranslation.swift */; };
 		84135B5F25D5264B00CA4DCF /* craftdef.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84135AC625D5261C00CA4DCF /* craftdef.cpp */; };
 		84135B6025D5264B00CA4DCF /* modchannels.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84135AC725D5261C00CA4DCF /* modchannels.cpp */; };
 		84135B6125D5264B00CA4DCF /* nodemetadata.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84135AC825D5261C00CA4DCF /* nodemetadata.cpp */; };
@@ -269,7 +270,7 @@
 		84F20F1825D52958009562A9 /* guiScrollContainer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EF625D52957009562A9 /* guiScrollContainer.cpp */; };
 		84F20F1925D52958009562A9 /* guiTable.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EF725D52957009562A9 /* guiTable.cpp */; };
 		84F20F1A25D52958009562A9 /* guiScrollBar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EFD25D52958009562A9 /* guiScrollBar.cpp */; };
-		84F20F1B25D52958009562A9 /* guiChatConsole.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EFE25D52958009562A9 /* guiChatConsole.cpp */; };
+		84F20F1B25D52958009562A9 /* guiChatConsole_mc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20EFE25D52958009562A9 /* guiChatConsole_mc.cpp */; };
 		84F20F3E25D52975009562A9 /* mapgen_singlenode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20F1D25D52973009562A9 /* mapgen_singlenode.cpp */; };
 		84F20F3F25D52975009562A9 /* mapgen_v7p.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20F2225D52974009562A9 /* mapgen_v7p.cpp */; };
 		84F20F4025D52975009562A9 /* mg_biome.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 84F20F2325D52974009562A9 /* mg_biome.cpp */; };
@@ -340,6 +341,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		172BC0863E316177C26F0EE5 /* ChatTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatTranslation.swift; sourceTree = "<group>"; };
 		84135AC625D5261C00CA4DCF /* craftdef.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = craftdef.cpp; path = ../../../src/craftdef.cpp; sourceTree = "<group>"; };
 		84135AC725D5261C00CA4DCF /* modchannels.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = modchannels.cpp; path = ../../../src/modchannels.cpp; sourceTree = "<group>"; };
 		84135AC825D5261C00CA4DCF /* nodemetadata.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = nodemetadata.cpp; path = ../../../src/nodemetadata.cpp; sourceTree = "<group>"; };
@@ -836,7 +838,7 @@
 		84F20ED225D52955009562A9 /* profilergraph.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = profilergraph.cpp; path = ../../../src/gui/profilergraph.cpp; sourceTree = "<group>"; };
 		84F20ED525D52955009562A9 /* guiSkin.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiSkin.cpp; path = ../../../src/gui/guiSkin.cpp; sourceTree = "<group>"; };
 		84F20ED625D52955009562A9 /* guiBackgroundImage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiBackgroundImage.h; path = ../../../src/gui/guiBackgroundImage.h; sourceTree = "<group>"; };
-		84F20ED725D52955009562A9 /* guiChatConsole.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiChatConsole.h; path = ../../../src/gui/guiChatConsole.h; sourceTree = "<group>"; };
+		84F20ED725D52955009562A9 /* guiChatConsole_mc.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiChatConsole_mc.h; path = ../../../src/gui/guiChatConsole_mc.h; sourceTree = "<group>"; };
 		84F20ED825D52955009562A9 /* guiButton.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiButton.cpp; path = ../../../src/gui/guiButton.cpp; sourceTree = "<group>"; };
 		84F20ED925D52955009562A9 /* guiScrollContainer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiScrollContainer.h; path = ../../../src/gui/guiScrollContainer.h; sourceTree = "<group>"; };
 		84F20EDA25D52955009562A9 /* guiPathSelectMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiPathSelectMenu.h; path = ../../../src/gui/guiPathSelectMenu.h; sourceTree = "<group>"; };
@@ -871,7 +873,7 @@
 		84F20EFA25D52958009562A9 /* mainmenumanager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = mainmenumanager.h; path = ../../../src/gui/mainmenumanager.h; sourceTree = "<group>"; };
 		84F20EFC25D52958009562A9 /* guiMainMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiMainMenu.h; path = ../../../src/gui/guiMainMenu.h; sourceTree = "<group>"; };
 		84F20EFD25D52958009562A9 /* guiScrollBar.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiScrollBar.cpp; path = ../../../src/gui/guiScrollBar.cpp; sourceTree = "<group>"; };
-		84F20EFE25D52958009562A9 /* guiChatConsole.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiChatConsole.cpp; path = ../../../src/gui/guiChatConsole.cpp; sourceTree = "<group>"; };
+		84F20EFE25D52958009562A9 /* guiChatConsole_mc.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = guiChatConsole_mc.cpp; path = ../../../src/gui/guiChatConsole_mc.cpp; sourceTree = "<group>"; };
 		84F20EFF25D52958009562A9 /* guiKeyChangeMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiKeyChangeMenu.h; path = ../../../src/gui/guiKeyChangeMenu.h; sourceTree = "<group>"; };
 		84F20F0025D52958009562A9 /* guiFormSpecMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = guiFormSpecMenu.h; path = ../../../src/gui/guiFormSpecMenu.h; sourceTree = "<group>"; };
 		84F20F1C25D52973009562A9 /* mapgen_flat.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = mapgen_flat.h; path = ../../../src/mapgen/mapgen_flat.h; sourceTree = "<group>"; };
@@ -969,6 +971,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		841337162E8C1359005AC38D /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				172BC0863E316177C26F0EE5 /* ChatTranslation.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
 		84135BA225D5267D00CA4DCF /* server */ = {
 			isa = PBXGroup;
 			children = (
@@ -1070,8 +1080,8 @@
 				84F20ED125D52955009562A9 /* guiButtonImage.h */,
 				84F20EE925D52957009562A9 /* guiButtonItemImage.cpp */,
 				84F20EF025D52957009562A9 /* guiButtonItemImage.h */,
-				84F20EFE25D52958009562A9 /* guiChatConsole.cpp */,
-				84F20ED725D52955009562A9 /* guiChatConsole.h */,
+				84F20EFE25D52958009562A9 /* guiChatConsole_mc.cpp */,
+				84F20ED725D52955009562A9 /* guiChatConsole_mc.h */,
 				84FD8E3026A0B01D00EF2BFA /* guiEditBox.cpp */,
 				84FD8E2F26A0B01D00EF2BFA /* guiEditBox.h */,
 				84F20ECB25D52954009562A9 /* guiEditBoxWithScrollbar.cpp */,
@@ -1732,6 +1742,7 @@
 		84E33D852A7BBEA200609F77 /* Supporting Files */ = {
 			isa = PBXGroup;
 			children = (
+				841337162E8C1359005AC38D /* UI */,
 				846728512C45F27F00269215 /* AppLogic.swift */,
 			);
 			name = "Supporting Files";
@@ -1926,6 +1937,7 @@
 				84F20DDF25D52812009562A9 /* s_player.cpp in Sources */,
 				84135C2125D526D700CA4DCF /* sound.cpp in Sources */,
 				84E97FC72D1393F800C85934 /* hashing.cpp in Sources */,
+				3E91CEF890FD4D4F19E7B543 /* ChatTranslation.swift in Sources */,
 				84135B8B25D5264C00CA4DCF /* noise.cpp in Sources */,
 				84F20E2A25D5282A009562A9 /* l_minimap.cpp in Sources */,
 				84F20F1825D52958009562A9 /* guiScrollContainer.cpp in Sources */,
@@ -2105,7 +2117,7 @@
 				8458610724B13BDF0040BA4F /* mini-gmp.c in Sources */,
 				84F20F0A25D52958009562A9 /* guiBackgroundImage.cpp in Sources */,
 				84F20DE325D52812009562A9 /* s_client.cpp in Sources */,
-				84F20F1B25D52958009562A9 /* guiChatConsole.cpp in Sources */,
+				84F20F1B25D52958009562A9 /* guiChatConsole_mc.cpp in Sources */,
 				84135B9925D5264C00CA4DCF /* objdef.cpp in Sources */,
 				84F20E3B25D5282A009562A9 /* l_mainmenu.cpp in Sources */,
 				84F20E3F25D5282A009562A9 /* l_modchannels.cpp in Sources */,

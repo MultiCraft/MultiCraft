@@ -35,6 +35,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 class ClientEnvironment;
 
 using PauseMenuButton = std::tuple<const char *, std::string, bool>;
+//! A chat command of the client's mods: its name, syntax and what it does
+using ChatCommandText = std::tuple<std::string, std::string, std::string>;
 
 class ScriptApiClient : virtual public ScriptApiBase
 {
@@ -65,6 +67,7 @@ public:
 	bool on_pause_menu_open(const std::vector<PauseMenuButton> &buttons);
 	void on_hud_button_press(const std::string &btn);
 	void on_update(const std::string &key, const std::string &value);
+	std::vector<ChatCommandText> get_chat_commands();
 
 	void setEnv(ClientEnvironment *env);
 };

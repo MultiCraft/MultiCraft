@@ -26,6 +26,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "irrlichttypes.h"
 #include "util/enriched_string.h"
 #include "settings.h"
+#if defined(__ANDROID__) || defined(__APPLE__)
+#include <ctime>
+#include <functional>
+#endif
 
 // Chat console related classes
 
@@ -39,6 +43,12 @@ struct ChatLine
 	EnrichedString text;
 	// Line index in ChatLine buffer
 	int line_index;
+#if defined(__ANDROID__) || defined(__APPLE__)
+	// Local time the line came
+	std::time_t time = std::time(nullptr);
+	// The line before has the same name, so it is left out
+	bool continued = false;
+#endif
 
 	ChatLine(const std::wstring &a_name, const std::wstring &a_text,
 			int a_line_index):
@@ -88,6 +98,14 @@ public:
 	// Append chat line
 	// Removes oldest chat line if scrollback size is reached
 	void addLine(const std::wstring &name, const std::wstring &text);
+#if defined(__ANDROID__) || defined(__APPLE__)
+	// Width of each character and of a column, so wide characters wrap by their width [pixels]
+	void setCharWidth(std::function<u32(wchar_t)> width, u32 column);
+	// Columns of a text by its characters' widths
+	u32 getColumns(const std::wstring &text) const;
+	// Swaps a line's text with text, false without the line
+	bool swapLineText(int line_index, EnrichedString &text);
+#endif
 
 	// Remove all chat lines
 	void clear();
@@ -169,6 +187,16 @@ private:
 	u32 m_del_formatted = 0;
 
 	int m_current_line_index = 0;
+#if defined(__ANDROID__) || defined(__APPLE__)
+	// Formats a line again in place of its rows, returns how many rows it gained
+	s32 reformatLine(const ChatLine &line);
+	u32 getFittingChars(const std::wstring &text, u32 columns, size_t start = 0) const;
+	// A row may end between text[i - 1] and text[i]: beside CJK or emoji, but not inside a
+	// joined emoji or a flag
+	bool breaksAt(const std::wstring &text, size_t i) const;
+	std::function<u32(wchar_t)> m_char_width;
+	u32 m_column_width = 1;
+#endif
 
 	// Enable clickable chat weblinks
 	bool m_cache_clickable_chat_weblinks;
@@ -176,6 +204,11 @@ private:
 	irr::video::SColor m_cache_chat_weblink_color;
 };
 
+#if defined(__ANDROID__) || defined(__APPLE__)
+// A character of player names, PLAYERNAME_ALLOWED_CHARS
+bool isPlayerNameChar(wchar_t c);
+
+#endif
 class ChatPrompt
 {
 public:
@@ -188,6 +221,9 @@ public:
 
 	// Add a string to the history
 	void addToHistory(const std::wstring &line);
+#if defined(__ANDROID__) || defined(__APPLE__)
+	const std::vector<std::wstring> &getHistory() const { return m_history; }
+#endif
 
 	// Get current line
 	std::wstring getLine() const { return m_line; }

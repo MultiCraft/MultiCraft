@@ -379,6 +379,9 @@ namespace gui
 			//! \param ch The character you need
 			virtual video::IImage* createTextureFromChar(const uint32_t& ch);
 
+			//! Where a character's ink lies from the top left of its line, empty without a glyph
+			core::recti getCharInk(const uint32_t ch);
+
 			//! This function is for debugging mostly. If the page doesn't exist it returns zero.
 			//! \param page_index Simply return the texture handle of a given page index.
 			virtual video::ITexture* getPageTextureByIndex(const u32& page_index) const;

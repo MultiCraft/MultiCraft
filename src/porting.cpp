@@ -824,6 +824,50 @@ void finishGame(const std::string &exc)
 {
 	MultiCraft::finishGame(exc.c_str());
 }
+
+bool hasChatTranslation()
+{
+	return MultiCraft::hasChatTranslation();
+}
+
+void translateChatLine(int line_index, const std::string &text, bool asked)
+{
+	MultiCraft::translateChatLine(line_index, text.c_str(), asked);
+}
+
+bool takeChatTranslation(int &line_index, std::string &text)
+{
+	int32_t index;
+	char *answer = MultiCraft::takeChatTranslation(&index);
+	if (!answer)
+		return false;
+	line_index = index;
+	text = answer;
+	free(answer);
+	return true;
+}
+
+bool takeChatTranslatable(int &line_index)
+{
+	line_index = MultiCraft::takeChatTranslatable();
+	return line_index >= 0;
+}
+#endif
+#if defined(__MACH__) && defined(__APPLE__) && !defined(__IOS__)
+
+void showCharacterPalette(const core::rect<s32> &button)
+{
+#ifdef _IRR_COMPILE_WITH_SDL_DEVICE_
+	SDL_Window *window = SDL_GetKeyboardFocus();
+	if (window && button.getWidth() > 0) {
+		const float density = SDL_GetWindowPixelDensity(window);
+		const SDL_Rect area = {(int)(button.getCenter().X / density),
+				(int)(button.UpperLeftCorner.Y / density), 1, (int)(button.getHeight() / density)};
+		SDL_SetTextInputArea(window, &area, 0);
+	}
+#endif
+	MultiCraft::showCharacterPalette();
+}
 #endif
 
 int getTotalSystemMemory()

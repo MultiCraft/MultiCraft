@@ -19,6 +19,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #pragma once
 
+#if defined(__ANDROID__) || defined(__APPLE__)
+#include "guiChatConsole_mc.h"
+#else
 #include "irrlichttypes_extrabloated.h"
 #include "modalMenu.h"
 #include "chat.h"
@@ -257,3 +260,4 @@ private:
 	// Enable clickable chat weblinks
 	bool m_cache_clickable_chat_weblinks;
 };
+#endif
