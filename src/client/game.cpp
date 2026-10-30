@@ -19,8 +19,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "game.h"
 
+#include <atomic>
 #include <iomanip>
 #include <cmath>
+#include <thread>
 #include "client/renderingengine.h"
 #include "camera.h"
 #include "client.h"
@@ -1407,9 +1409,36 @@ bool Game::createSingleplayerServer(const std::string &map_dir,
 
 	server = new Server(map_dir, gamespec, simple_singleplayer_mode, bind_addr,
 			false, nullptr, error_message);
-	server->start();
 
-	copyServerClientCache();
+	// Loading the world and the mods, then copying the media, runs aside so the loading
+	// screen keeps drawing; a failed start is thrown here
+	std::atomic<bool> started(false);
+	std::exception_ptr start_error;
+	std::thread starter([this, &started, &start_error] {
+		Thread::setName("ServerStart");
+		try {
+			server->start();
+			copyServerClientCache();
+		} catch (...) {
+			start_error = std::current_exception();
+		}
+		started = true;
+	});
+	FpsControl fps_control;
+	fps_control.reset();
+	try {
+		while (!started && m_rendering_engine->run()) {
+			fps_control.limit(device, &dtime);
+			showOverlayMessage(N_("Loading..."), dtime, 5);
+		}
+	} catch (...) {
+		// The thread writes to started, which goes away with this function
+		starter.join();
+		throw;
+	}
+	starter.join();
+	if (start_error)
+		std::rethrow_exception(start_error);
 
 	return true;
 }
