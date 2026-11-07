@@ -42,15 +42,17 @@ void MeshBufListList::clear()
 			same_texture.erase(std::remove_if(same_texture.begin(), same_texture.end(),
 				[] (const std::unique_ptr<MeshBufList> &l) { return l->bufs.empty(); }),
 				same_texture.end());
-			for (auto &l : same_texture)
+			for (auto &l : same_texture) {
 				l->bufs.clear();
+				l->items.clear();
+			}
 			it = same_texture.empty() ? kept[layer].erase(it) : std::next(it);
 		}
 	}
 }
 
 void MeshBufListList::add(scene::IMeshBuffer *buf, v3s16 position, u8 layer,
-		IShaderSource *shdrsrc)
+		IShaderSource *shdrsrc, u32 item)
 {
 	const video::SMaterial &m = buf->getMaterial();
 
@@ -74,6 +76,30 @@ void MeshBufListList::add(scene::IMeshBuffer *buf, v3s16 position, u8 layer,
 	if (list->bufs.empty())
 		lists[layer].push_back(list);
 	list->bufs.emplace_back(position, buf);
+	list->items.push_back(item);
+}
+
+static const auto drawn_before = [] (const MeshBufList *a, const MeshBufList *b) {
+	// Materials that discard go after the solid ones, whose depth then hides their fragments:
+	// a discard stops tilers removing hidden surfaces
+	if (a->discards_by_alpha != b->discards_by_alpha)
+		return b->discards_by_alpha;
+	// By name, not address: half-transparent materials blend over each other in this
+	// order, which must not change from run to run
+	const video::ITexture *ta = a->m.TextureLayer[0].Texture;
+	const video::ITexture *tb = b->m.TextureLayer[0].Texture;
+	if (ta == tb)
+		return false;
+	if (!ta || !tb)
+		return !ta;
+	return ta->getName().getPath() < tb->getName().getPath();
+};
+
+// Stable, so lists of one first texture keep their order from frame to frame
+static void sort_materials(MeshBufListList &drawbufs)
+{
+	for (auto &list : drawbufs.lists)
+		std::stable_sort(list.begin(), list.end(), drawn_before);
 }
 
 // ClientMap
@@ -284,7 +310,7 @@ void ClientMap::updateDrawList()
 
 			// Add to set
 			block->refGrab();
-			m_drawlist.push_back({block, d});
+			m_drawlist.push_back({block, d, true});
 
 			sector_blocks_drawn++;
 		} // foreach sectorblocks
@@ -304,9 +330,23 @@ void ClientMap::updateDrawList()
 	g_profiler->avg("MapBlocks occlusion culled [#]", blocks_occlusion_culled);
 	g_profiler->avg("MapBlocks drawn [#]", m_drawlist.size());
 	g_profiler->avg("MapBlocks loaded [#]", blocks_loaded);
+	// Sorted before beginScene, so its wait for the GPU covers the sort
+	m_drawbufs_dirty = true;
+	updateDrawBufs(SceneManager->getVideoDriver(), true);
 }
 
-void ClientMap::updateDrawBufs(video::IVideoDriver *driver)
+void ClientMap::onMeshDeleted(MapBlock *block)
+{
+	if (m_drawbufs_dirty)
+		return;
+	const u32 item = std::find_if(m_drawlist.begin(), m_drawlist.end(),
+			[block] (const DrawListItem &i) { return i.block == block; }) - m_drawlist.begin();
+	if (item < m_drawlist.size() && std::find(m_replaced_items.begin(),
+			m_replaced_items.end(), item) == m_replaced_items.end())
+		m_replaced_items.push_back(item);
+}
+
+void ClientMap::updateDrawBufs(video::IVideoDriver *driver, bool sort_only)
 {
 	/*
 		Get animation parameters
@@ -321,57 +361,30 @@ void ClientMap::updateDrawBufs(video::IVideoDriver *driver)
 	// For limiting number of mesh animations per frame
 	u32 mesh_animate_count = 0;
 	//u32 mesh_animate_count_far = 0;
-
-	/*
-		Collect and classify the visible MapBlocks once. clear() keeps the
-		vector capacity, so this does not churn allocations frame to frame.
-	*/
-	m_drawbufs_solid.clear();
-	m_drawbufs_transparent.clear();
 	IShaderSource *shdrsrc = m_client->getShaderSource();
 
-	for (auto &item : m_drawlist) {
-		MapBlock *block = item.block;
-		v3s16 block_pos = block->getPos();
-		float d;
-		if (!isBlockInSight(block_pos, camera_position,
-				camera_direction, camera_fov, 100000 * BS, &d))
-			continue;
-
-		MapBlockMesh *mapBlockMesh = block->mesh;
-		if (!mapBlockMesh)
-			continue;
-
-		// Mesh animation
-		{
-			// Pretty random but this should work somewhat nicely
-			bool faraway = d >= BS * 50;
-			if (mapBlockMesh->isAnimationForced() || !faraway ||
-					mesh_animate_count < (m_control.range_all ? 200 : 50)) {
-
-				bool animated = mapBlockMesh->animate(faraway, animation_time, crack);
-				if (animated)
-					mesh_animate_count++;
-			} else {
-				mapBlockMesh->decreaseAnimationForceTimer();
-			}
-		}
-
-		/*
-			Get the meshbuffers of the block
-		*/
+	// Sorts the buffers of a block's mesh into the lists by transparency: those whose material
+	// animates, or the others
+	const auto add_block = [&] (MapBlock *block, MapBlockMesh *mapBlockMesh, u32 item,
+			MeshBufListList &solid, MeshBufListList &transparent, bool material_animated) {
+		const bool animation = mapBlockMesh->hasAnimation();
+		if (material_animated && !animation)
+			return;
+		const v3s16 bake = mapBlockMesh->getCameraOffset();
 		for (int layer = 0; layer < MAX_TILE_LAYERS; layer++) {
 			scene::IMesh *mesh = mapBlockMesh->getMesh(layer);
 			assert(mesh);
 
 			u32 c = mesh->getMeshBufferCount();
 			for (u32 i = 0; i < c; i++) {
+				if ((animation && mapBlockMesh->animatesMaterial(layer, i)) != material_animated)
+					continue;
 				scene::IMeshBuffer *buf = mesh->getMeshBuffer(i);
 
 				video::SMaterial& material = buf->getMaterial();
 				video::IMaterialRenderer* rnd =
 					driver->getMaterialRenderer(material.MaterialType);
-				bool transparent = (rnd && rnd->isTransparent());
+				bool is_transparent = (rnd && rnd->isTransparent());
 
 #ifndef PROFILER_STUB
 				if (buf->getVertexCount() == 0)
@@ -388,19 +401,114 @@ void ClientMap::updateDrawBufs(video::IVideoDriver *driver)
 				material.setFlag(video::EMF_WIREFRAME,
 					m_control.show_wireframe);
 
-				const v3s16 bake = mapBlockMesh->getCameraOffset();
-				if (transparent)
-					m_drawbufs_transparent.add(buf, bake, layer);
+				if (is_transparent)
+					transparent.add(buf, bake, layer, nullptr, item);
 				else
-					m_drawbufs_solid.add(buf, bake, layer, shdrsrc);
+					solid.add(buf, bake, layer, shdrsrc, item);
 			}
 		}
-	}
+	};
 
-	// The solid pass goes near to far, so the depth test drops hidden fragments before shading
-	for (auto &list : m_drawbufs_solid.lists)
+	// A replaced mesh with blended buffers sorts all again: drawn after the sorted ones, it would
+	// blend in the wrong order
+	const auto blends = [&] (u32 item) {
+		MapBlockMesh *mesh = m_drawlist[item].block->mesh;
+		for (u8 layer = 0; mesh && layer < MAX_TILE_LAYERS; layer++)
+			for (u32 i = 0; i < mesh->getMesh(layer)->getMeshBufferCount(); i++) {
+				video::IMaterialRenderer *rnd = driver->getMaterialRenderer(
+						mesh->getMesh(layer)->getMeshBuffer(i)->getMaterial().MaterialType);
+				if (rnd && rnd->isTransparent() && !mesh->animatesMaterial(layer, i))
+					return true;
+			}
+		return false;
+	};
+	if (!m_drawbufs_dirty)
+		m_drawbufs_dirty = std::any_of(m_replaced_items.begin(), m_replaced_items.end(), blends);
+
+	/*
+		The buffers whose material does not animate stay sorted until the draw list or a mesh
+		changes; clear() keeps the vector capacity, so this does not churn allocations.
+	*/
+	if (m_drawbufs_dirty || m_drawbufs_wireframe != m_control.show_wireframe) {
+		m_drawbufs_dirty = false;
+		m_drawbufs_wireframe = m_control.show_wireframe;
+		m_drawbufs_solid.clear();
+		m_drawbufs_transparent.clear();
+		m_animated_items.clear();
+		m_replaced_items.clear();
+		for (u32 item = 0; item < m_drawlist.size(); item++) {
+			MapBlock *block = m_drawlist[item].block;
+			MapBlockMesh *mapBlockMesh = block->mesh;
+			if (!mapBlockMesh)
+				continue;
+			if (mapBlockMesh->hasAnimation())
+				m_animated_items.push_back(item);
+			add_block(block, mapBlockMesh, item, m_drawbufs_solid, m_drawbufs_transparent, false);
+		}
+		// The solid pass goes near to far, so the depth test drops hidden fragments before shading
+		for (auto &list : m_drawbufs_solid.lists)
+			for (MeshBufList *entry : list)
+				entry->reverse();
+		sort_materials(m_drawbufs_solid);
+		sort_materials(m_drawbufs_transparent);
+	}
+	if (sort_only)
+		return;
+
+	for (DrawListItem &item : m_drawlist)
+		item.visible = isBlockInSight(item.block->getPos(), camera_position, camera_direction,
+				camera_fov, 100000 * BS, &item.distance);
+
+	const auto animate = [&] (MapBlockMesh *mapBlockMesh, float d) {
+		// Pretty random but this should work somewhat nicely
+		bool faraway = d >= BS * 50;
+		if (mapBlockMesh->isAnimationForced() || !faraway ||
+				mesh_animate_count < (m_control.range_all ? 200 : 50)) {
+
+			bool animated = mapBlockMesh->animate(faraway, animation_time, crack);
+			if (animated)
+				mesh_animate_count++;
+		} else {
+			mapBlockMesh->decreaseAnimationForceTimer();
+		}
+	};
+
+	/*
+		Far to near like the draw list, the animated meshes and those replaced since the sort:
+		animated every frame, and sorted every frame the buffers whose texture changes, or all the
+		buffers of a replaced mesh, as its kept ones are gone
+	*/
+	m_animated_solid.clear();
+	m_animated_transparent.clear();
+	std::sort(m_replaced_items.begin(), m_replaced_items.end());
+	auto animated_it = m_animated_items.begin();
+	auto replaced_it = m_replaced_items.begin();
+	while (animated_it != m_animated_items.end() || replaced_it != m_replaced_items.end()) {
+		const bool replaced = replaced_it != m_replaced_items.end() &&
+				(animated_it == m_animated_items.end() || *replaced_it <= *animated_it);
+		const u32 item = replaced ? *replaced_it++ : *animated_it++;
+		if (replaced && animated_it != m_animated_items.end() && *animated_it == item)
+			++animated_it;
+		const bool in_view = m_drawlist[item].visible;
+		if (replaced)
+			m_drawlist[item].visible = false;
+		MapBlock *block = m_drawlist[item].block;
+		MapBlockMesh *mapBlockMesh = block->mesh;
+		if (!in_view || !mapBlockMesh)
+			continue;
+		if (mapBlockMesh->hasAnimation())
+			animate(mapBlockMesh, m_drawlist[item].distance);
+		if (replaced)
+			add_block(block, mapBlockMesh, MeshBufList::NO_ITEM, m_animated_solid,
+					m_animated_transparent, false);
+		add_block(block, mapBlockMesh, MeshBufList::NO_ITEM, m_animated_solid,
+				m_animated_transparent, true);
+	}
+	for (auto &list : m_animated_solid.lists)
 		for (MeshBufList *entry : list)
-			std::reverse(entry->bufs.begin(), entry->bufs.end());
+			entry->reverse();
+	sort_materials(m_animated_solid);
+	sort_materials(m_animated_transparent);
 
 	g_profiler->avg("renderMap(): animated meshes [#]", mesh_animate_count);
 }
@@ -425,8 +533,9 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 		updateDrawBufs(driver);
 	}
 
-	MeshBufListList &drawbufs = is_transparent_pass ?
-		m_drawbufs_transparent : m_drawbufs_solid;
+	const MeshBufListList &kept = is_transparent_pass ? m_drawbufs_transparent : m_drawbufs_solid;
+	const MeshBufListList &animated =
+			is_transparent_pass ? m_animated_transparent : m_animated_solid;
 
 #ifndef PROFILER_STUB
 	u32 vertex_count = 0;
@@ -448,8 +557,6 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 	// Render all layers in order
 	u32 material_count = 0;
 	u32 transform_count = 0;
-	for (auto &lists : drawbufs.lists)
-		material_count += lists.size();
 
 	// Buffers between changes of the transform or the material go to the driver in one call, so
 	// it can bind the material once
@@ -460,18 +567,14 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 		run.clear();
 	};
 
-	for (auto &lists : drawbufs.lists) {
-		// Materials that discard go after the solid ones, whose depth then hides their fragments:
-		// a discard stops tilers removing hidden surfaces
-		static const auto comparator = [] (const MeshBufList *a, const MeshBufList *b) {
-			if (a->discards_by_alpha != b->discards_by_alpha)
-				return b->discards_by_alpha;
-			// comparing pointers with < is UB unless they belong to the same array,
-			// but std::less is always allowed
-			static const std::less<video::ITexture *> texture_less;
-			return texture_less(a->m.TextureLayer[0].Texture, b->m.TextureLayer[0].Texture);
-		};
-		std::sort(lists.begin(), lists.end(), comparator);
+	// Per layer the kept and the animated lists together: a layer's overlays go after all its
+	// bases, and the materials that discard after all the solid ones
+	std::vector<MeshBufList *> &lists = m_layer_lists;
+	for (int layer = 0; layer < MAX_TILE_LAYERS; layer++) {
+		lists.clear();
+		std::merge(kept.lists[layer].begin(), kept.lists[layer].end(),
+				animated.lists[layer].begin(), animated.lists[layer].end(),
+				std::back_inserter(lists), drawn_before);
 		for (const MeshBufList *list : lists) {
 			// Check and abort if the machine is swapping a lot
 			if (draw.getTimerTime() > 2000) {
@@ -501,13 +604,20 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 				layer.TrilinearFilter = false;
 			}
 
-			driver->setMaterial(material);
-
-			drawcall_count += list->bufs.size();
-
+			// Set for the first buffer in view: a kept list holds blocks out of view too
+			bool material_set = false;
 			v3s16 last_bake(-32768, -32768, -32768);
 			v3f shift;
-			for (auto &pair : list->bufs) {
+			for (size_t i = 0; i < list->bufs.size(); i++) {
+				const u32 item = list->items[i];
+				if (item != MeshBufList::NO_ITEM && !m_drawlist[item].visible)
+					continue;
+				if (!material_set) {
+					driver->setMaterial(material);
+					material_set = true;
+					material_count++;
+				}
+				auto &pair = list->bufs[i];
 				scene::IMeshBuffer *buf = pair.second;
 
 				// Vertices already carry the block position, so the transform
@@ -536,6 +646,7 @@ void ClientMap::renderMap(video::IVideoDriver* driver, s32 pass)
 					}
 				}
 				run.push_back(buf);
+				drawcall_count++;
 #ifndef PROFILER_STUB
 				vertex_count += buf->getVertexCount();
 #endif

@@ -134,6 +134,15 @@ public:
 		return p;
 	}
 
+	//! Whether animate() changes the mesh: cracks or animated tiles
+	bool hasAnimation() const { return m_has_animation; }
+
+	//! Whether animate() changes the material of a buffer (its texture)
+	bool animatesMaterial(u8 layer, u32 i) const
+	{
+		return m_material_animated[layer][i];
+	}
+
 	bool isAnimationForced() const
 	{
 		return m_animation_force_timer == 0;
@@ -161,6 +170,8 @@ private:
 
 	// Must animate() be called before rendering?
 	bool m_has_animation;
+	//! Per layer and buffer, whether animate() changes its material
+	std::vector<bool> m_material_animated[MAX_TILE_LAYERS];
 	int m_animation_force_timer;
 
 	// Animation info: cracks

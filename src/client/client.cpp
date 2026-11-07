@@ -641,6 +641,7 @@ void Client::step(float dtime)
 			MapBlock *block = m_env.getMap().getBlockNoCreateNoEx(r.p);
 			if (block) {
 				// Delete the old mesh
+				m_env.getClientMap().onMeshDeleted(block);
 				delete block->mesh;
 				block->mesh = nullptr;
 

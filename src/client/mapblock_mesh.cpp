@@ -1193,6 +1193,8 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 			buf->pack();
 			mesh->addMeshBuffer(buf);
 			buf->drop();
+			m_material_animated[layer].push_back(p.layer.material_flags &
+					(MATERIAL_FLAG_CRACK | MATERIAL_FLAG_ANIMATION));
 		}
 
 		if (m_mesh[layer]) {

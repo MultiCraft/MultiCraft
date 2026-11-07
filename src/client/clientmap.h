@@ -22,6 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "irrlichttypes_extrabloated.h"
 #include "map.h"
 #include "camera.h"
+#include <algorithm>
 #include <set>
 #include <map>
 #include <memory>
@@ -44,9 +45,20 @@ class IShaderSource;
 
 struct MeshBufList
 {
+	//! Not an item of the draw list: the buffer is drawn whatever is in view
+	static constexpr u32 NO_ITEM = ~0u;
+
 	video::SMaterial m;
 	bool discards_by_alpha = false;
 	std::vector<std::pair<v3s16,scene::IMeshBuffer*>> bufs;
+	//! The draw list item of each buffer, to skip the blocks out of view
+	std::vector<u32> items;
+
+	void reverse()
+	{
+		std::reverse(bufs.begin(), bufs.end());
+		std::reverse(items.begin(), items.end());
+	}
 };
 
 struct MeshBufListList
@@ -60,7 +72,8 @@ struct MeshBufListList
 
 	void clear();
 	//! With a shader source, a new list notes whether its material discards by alpha
-	void add(scene::IMeshBuffer *buf, v3s16 position, u8 layer, IShaderSource *shdrsrc = nullptr);
+	void add(scene::IMeshBuffer *buf, v3s16 position, u8 layer, IShaderSource *shdrsrc = nullptr,
+		u32 item = MeshBufList::NO_ITEM);
 
 private:
 	//! The lists by the first layer's texture; one left empty for a frame goes at clear()
@@ -71,6 +84,7 @@ private:
 struct DrawListItem {
 	MapBlock *block;
 	float distance;
+	bool visible; // in this frame
 };
 
 class Client;
@@ -138,9 +152,11 @@ public:
 	void getBlocksInViewRange(v3s16 cam_pos_nodes,
 		v3s16 *p_blocks_min, v3s16 *p_blocks_max, float range=-1.0f);
 	void updateDrawList();
-	// Collects the visible mesh buffers into m_drawbufs_solid/transparent.
-	// Called once per frame from the solid render pass.
-	void updateDrawBufs(video::IVideoDriver *driver);
+	// Sorts the buffers of the draw list when it or the wireframe flag changed; without sort_only
+	// also marks the blocks in view and collects the animated and replaced meshes, every frame
+	void updateDrawBufs(video::IVideoDriver *driver, bool sort_only = false);
+	//! A block's mesh is about to change: its sorted buffers, if any, are going
+	void onMeshDeleted(MapBlock *block);
 	void updateDrawListShadow(v3f shadow_light_pos, v3f shadow_light_dir, float radius, float length);
 	void renderMap(video::IVideoDriver* driver, s32 pass);
 
@@ -175,11 +191,19 @@ private:
 
 	std::vector<DrawListItem> m_drawlist;
 
-	// Visible mesh buffers split by transparency. Rebuilt once per frame during
-	// the solid pass and reused by the transparent pass, so the draw list is
-	// walked and every buffer classified only once instead of twice.
+	// Mesh buffers of the draw list split by transparency, sorted again only when the draw list
+	// or a mesh changes. Those whose material animates (cracks, animated tiles) every frame.
 	MeshBufListList m_drawbufs_solid;
 	MeshBufListList m_drawbufs_transparent;
+	MeshBufListList m_animated_solid;
+	MeshBufListList m_animated_transparent;
+	std::vector<u32> m_animated_items;
+	//! The items whose mesh was replaced since the sort: their new ones are sorted every frame
+	std::vector<u32> m_replaced_items;
+	bool m_drawbufs_dirty = true;
+	bool m_drawbufs_wireframe = false;
+	//! The lists of one layer from both sets, while renderMap draws them
+	std::vector<MeshBufList *> m_layer_lists;
 	std::map<v3s16, MapBlock*> m_drawlist_shadow;
 
 	std::set<v2s16> m_last_drawn_sectors;
