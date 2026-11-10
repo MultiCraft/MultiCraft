@@ -461,6 +461,9 @@ void MapBlock::deSerialize(std::istream &in_compressed, u8 version, bool disk)
 	TRACESTREAM(<<"MapBlock::deSerialize "<<PP(getPos())<<std::endl);
 
 	m_day_night_differs_expired = false;
+#ifndef SERVER
+	mesh_sides_changed = true;
+#endif
 
 	if(version <= 21)
 	{

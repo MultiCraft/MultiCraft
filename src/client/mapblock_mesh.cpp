@@ -35,8 +35,21 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 	MeshMakeData
 */
 
+void MeshGenSettings::read()
+{
+	waving_liquids = g_settings->getBool("enable_waving_water");
+	force_not_tiling = g_settings->getBool("enable_dynamic_shadows");
+
+	const float ao_gamma = rangelim(
+		g_settings->getFloat("ambient_occlusion_gamma"), 0.25, 4.0);
+	light_amount[0] = powf(0.75, 1.0 / ao_gamma);
+	light_amount[1] = powf(0.5,  1.0 / ao_gamma);
+	light_amount[2] = powf(0.25, 1.0 / ao_gamma);
+}
+
 MeshMakeData::MeshMakeData(Client *client):
-	m_client(client)
+	m_client(client),
+	m_nodedef(client->ndef())
 {}
 
 void MeshMakeData::fillBlockDataBegin(const v3s16 &blockpos)
@@ -46,9 +59,23 @@ void MeshMakeData::fillBlockDataBegin(const v3s16 &blockpos)
 	v3s16 blockpos_nodes = m_blockpos*MAP_BLOCKSIZE;
 
 	m_vmanip.clear();
-	VoxelArea voxel_area(blockpos_nodes - v3s16(1,1,1) * MAP_BLOCKSIZE,
-			blockpos_nodes + v3s16(1,1,1) * MAP_BLOCKSIZE*2-v3s16(1,1,1));
+	// The block and a layer of nodes around it, as far as the generator reads;
+	// a rooted plant lights the node above its root, so one more layer on top
+	VoxelArea voxel_area(blockpos_nodes - v3s16(1,1,1),
+			blockpos_nodes + v3s16(1,1,1) * MAP_BLOCKSIZE + v3s16(0,1,0));
 	m_vmanip.addArea(voxel_area);
+}
+
+void MeshMakeData::neighborArea(const v3s16 &block_offset, v3s16 &from, v3s16 &size)
+{
+	// Of a neighbouring block only the layers touching this one
+	const auto layer = [] (s16 offset, s16 layers, s16 &from, s16 &size) {
+		from = offset < 0 ? MAP_BLOCKSIZE - 1 : 0;
+		size = offset == 0 ? MAP_BLOCKSIZE : offset < 0 ? 1 : layers;
+	};
+	layer(block_offset.X, 1, from.X, size.X);
+	layer(block_offset.Y, 2, from.Y, size.Y);
+	layer(block_offset.Z, 1, from.Z, size.Z);
 }
 
 void MeshMakeData::fillBlockData(const v3s16 &block_offset, MapNode *data)
@@ -56,9 +83,12 @@ void MeshMakeData::fillBlockData(const v3s16 &block_offset, MapNode *data)
 	v3s16 data_size(MAP_BLOCKSIZE, MAP_BLOCKSIZE, MAP_BLOCKSIZE);
 	VoxelArea data_area(v3s16(0,0,0), data_size - v3s16(1,1,1));
 
+	v3s16 from_pos, size;
+	neighborArea(block_offset, from_pos, size);
+
 	v3s16 bp = m_blockpos + block_offset;
 	v3s16 blockpos_nodes = bp * MAP_BLOCKSIZE;
-	m_vmanip.copyFrom(data, data_area, v3s16(0,0,0), blockpos_nodes, data_size);
+	m_vmanip.copyFrom(data, data_area, from_pos, blockpos_nodes + from_pos, size);
 }
 
 void MeshMakeData::fill(MapBlock *block)
@@ -160,7 +190,7 @@ u16 getFaceLight(MapNode n, MapNode n2, const v3s16 &face_dir,
 static u16 getSmoothLightCombined(const v3s16 &p,
 	const std::array<v3s16,8> &dirs, MeshMakeData *data)
 {
-	const NodeDefManager *ndef = data->m_client->ndef();
+	const NodeDefManager *ndef = data->m_nodedef;
 
 	u16 ambient_occlusion = 0;
 	u16 light_count = 0;
@@ -237,15 +267,7 @@ static u16 getSmoothLightCombined(const v3s16 &p,
 	}
 
 	if (ambient_occlusion > 4) {
-		static thread_local const float ao_gamma = rangelim(
-			g_settings->getFloat("ambient_occlusion_gamma"), 0.25, 4.0);
-
-		// Table of gamma space multiply factors.
-		static thread_local const float light_amount[3] = {
-			powf(0.75, 1.0 / ao_gamma),
-			powf(0.5,  1.0 / ao_gamma),
-			powf(0.25, 1.0 / ao_gamma)
-		};
+		const float *light_amount = data->m_settings.light_amount;
 
 		//calculate table index for gamma space multiplier
 		ambient_occlusion -= 5;
@@ -683,7 +705,7 @@ static u8 face_contents(content_t m1, content_t m2, bool *equivalent,
 */
 void getNodeTileN(MapNode mn, const v3s16 &p, u8 tileindex, MeshMakeData *data, TileSpec &tile)
 {
-	const NodeDefManager *ndef = data->m_client->ndef();
+	const NodeDefManager *ndef = data->m_nodedef;
 	const ContentFeatures &f = ndef->get(mn);
 	tile = f.tiles[tileindex];
 	bool has_crack = p == data->m_crack_pos_relative;
@@ -703,7 +725,7 @@ void getNodeTileN(MapNode mn, const v3s16 &p, u8 tileindex, MeshMakeData *data, 
 */
 void getNodeTile(MapNode mn, const v3s16 &p, const v3s16 &dir, MeshMakeData *data, TileSpec &tile)
 {
-	const NodeDefManager *ndef = data->m_client->ndef();
+	const NodeDefManager *ndef = data->m_nodedef;
 
 	// Direction must be (1,0,0), (-1,0,0), (0,1,0), (0,-1,0),
 	// (0,0,1), (0,0,-1) or (0,0,0)
@@ -773,14 +795,17 @@ static void getTileInfo(
 		v3s16 &face_dir_corrected,
 		u16 *lights,
 		u8 &waving,
-		TileSpec &tile
+		TileSpec &tile,
+		// Of p in the voxel manipulator, and the step to the node across the face
+		s32 index,
+		s32 face_step
 	)
 {
 	VoxelManipulator &vmanip = data->m_vmanip;
-	const NodeDefManager *ndef = data->m_client->ndef();
+	const NodeDefManager *ndef = data->m_nodedef;
 	v3s16 blockpos_nodes = data->m_blockpos * MAP_BLOCKSIZE;
 
-	const MapNode &n0 = vmanip.getNodeRefUnsafe(blockpos_nodes + p);
+	const MapNode &n0 = vmanip.m_data[index];
 
 	// Don't even try to get n1 if n0 is already CONTENT_IGNORE
 	if (n0.getContent() == CONTENT_IGNORE) {
@@ -788,7 +813,8 @@ static void getTileInfo(
 		return;
 	}
 
-	const MapNode &n1 = vmanip.getNodeRefUnsafeCheckFlags(blockpos_nodes + p + face_dir);
+	const MapNode &n1 = (vmanip.m_flags[index + face_step] & VOXELFLAG_NO_DATA) ?
+			VoxelManipulator::ContentIgnoreNode : vmanip.m_data[index + face_step];
 
 	if (n1.getContent() == CONTENT_IGNORE) {
 		makes_face = false;
@@ -855,13 +881,17 @@ static void updateFastFaceRow(
 		const v3s16 &&face_dir,
 		std::vector<FastFace> &dest)
 {
-	static thread_local const bool waving_liquids =
-		g_settings->getBool("enable_waving_water");
-
-	static thread_local const bool force_not_tiling =
-			g_settings->getBool("enable_dynamic_shadows");
+	const bool waving_liquids = data->m_settings.waving_liquids;
+	const bool force_not_tiling = data->m_settings.force_not_tiling;
 
 	v3s16 p = startpos;
+
+	// The rows go through every node: stepping is cheaper than working the index out
+	const VoxelArea &area = data->m_vmanip.m_area;
+	const v3s16 start_nodes = data->m_blockpos * MAP_BLOCKSIZE + startpos;
+	s32 index = area.index(start_nodes);
+	const s32 row_step = area.index(start_nodes + translate_dir) - index;
+	const s32 face_step = area.index(start_nodes + face_dir) - index;
 
 	u16 continuous_tiles_count = 1;
 
@@ -875,7 +905,7 @@ static void updateFastFaceRow(
 	// Get info of first tile
 	getTileInfo(data, p, face_dir,
 			makes_face, p_corrected, face_dir_corrected,
-			lights, waving, tile);
+			lights, waving, tile, index, face_step);
 
 	// Unroll this variable which has a significant build cost
 	TileSpec next_tile;
@@ -892,12 +922,13 @@ static void updateFastFaceRow(
 		// the face must be drawn anyway
 		if (j != MAP_BLOCKSIZE - 1) {
 			p += translate_dir;
+			index += row_step;
 
 			getTileInfo(data, p, face_dir,
 					next_makes_face, next_p_corrected,
 					next_face_dir_corrected, next_lights,
 					waving,
-					next_tile);
+					next_tile, index, face_step);
 
 			if (!force_not_tiling
 					&& next_makes_face == makes_face
@@ -948,12 +979,15 @@ static void updateFastFaceRow(
 }
 
 static void updateAllFastFaceRows(MeshMakeData *data,
-		std::vector<FastFace> &dest)
+		std::vector<FastFace> &dest, bool plain)
 {
+	// Within a block of one content no two nodes differ, only its trailing edges can have faces
+	const s16 first = plain ? MAP_BLOCKSIZE - 1 : 0;
+
 	/*
 		Go through every y,z and get top(y+) faces in rows of x+
 	*/
-	for (s16 y = 0; y < MAP_BLOCKSIZE; y++)
+	for (s16 y = first; y < MAP_BLOCKSIZE; y++)
 	for (s16 z = 0; z < MAP_BLOCKSIZE; z++)
 		updateFastFaceRow(data,
 				v3s16(0, y, z),
@@ -965,7 +999,7 @@ static void updateAllFastFaceRows(MeshMakeData *data,
 	/*
 		Go through every x,y and get right(x+) faces in rows of z+
 	*/
-	for (s16 x = 0; x < MAP_BLOCKSIZE; x++)
+	for (s16 x = first; x < MAP_BLOCKSIZE; x++)
 	for (s16 y = 0; y < MAP_BLOCKSIZE; y++)
 		updateFastFaceRow(data,
 				v3s16(x, y, 0),
@@ -977,7 +1011,7 @@ static void updateAllFastFaceRows(MeshMakeData *data,
 	/*
 		Go through every y,z and get back(z+) faces in rows of x+
 	*/
-	for (s16 z = 0; z < MAP_BLOCKSIZE; z++)
+	for (s16 z = first; z < MAP_BLOCKSIZE; z++)
 	for (s16 y = 0; y < MAP_BLOCKSIZE; y++)
 		updateFastFaceRow(data,
 				v3s16(0, y, z),
@@ -1039,6 +1073,25 @@ bool MapBlockMeshBuffer::releaseData()
 	return true;
 }
 
+// A block of one content that the generator has nothing to draw for, only its faces
+static bool isPlainBlock(MeshMakeData *data)
+{
+	const VoxelManipulator &vmanip = data->m_vmanip;
+	const v3s16 base = data->m_blockpos * MAP_BLOCKSIZE;
+	const content_t content = vmanip.m_data[vmanip.m_area.index(base)].getContent();
+	const NodeDrawType drawtype = data->m_nodedef->get(content).drawtype;
+	if (drawtype != NDT_NORMAL && drawtype != NDT_AIRLIKE && drawtype != NDT_LIQUID)
+		return false;
+	for (s16 z = 0; z < MAP_BLOCKSIZE; z++)
+	for (s16 y = 0; y < MAP_BLOCKSIZE; y++) {
+		const MapNode *row = &vmanip.m_data[vmanip.m_area.index(base + v3s16(0, y, z))];
+		for (s16 x = 0; x < MAP_BLOCKSIZE; x++)
+			if (row[x].getContent() != content)
+				return false;
+	}
+	return true;
+}
+
 MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 	m_minimap_mapblock(NULL),
 	m_tsrc(data->m_client->getTextureSource()),
@@ -1050,6 +1103,8 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 
 	for (auto &m : m_mesh)
 		m = new scene::SMesh();
+
+	const bool plain = isPlainBlock(data);
 
 	if (data->m_client->getMinimap()) {
 		m_minimap_mapblock = new MinimapMapblock;
@@ -1075,7 +1130,7 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 	{
 		// 4-23ms for MAP_BLOCKSIZE=16  (NOTE: probably outdated)
 		//TimeTaker timer2("updateAllFastFaceRows()");
-		updateAllFastFaceRows(data, fastfaces_new);
+		updateAllFastFaceRows(data, fastfaces_new, plain);
 	}
 	// End of slow part
 
@@ -1107,7 +1162,7 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 		- whatever
 	*/
 
-	{
+	if (!plain) {
 		MapblockMeshGenerator(data, &collector,
 			data->m_client->getSceneManager()->getMeshManipulator()).generate();
 	}
@@ -1211,15 +1266,24 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 		!m_animation_info.empty();
 }
 
-MapBlockMesh::~MapBlockMesh()
+void MapBlockMesh::removeHardwareBuffers()
 {
+	if (!m_hardware_buffers)
+		return;
+	m_hardware_buffers = false;
 	for (scene::IMesh *m : m_mesh) {
 		for (u32 i = 0; i < m->getMeshBufferCount(); i++) {
 			scene::IMeshBuffer *buf = m->getMeshBuffer(i);
 			RenderingEngine::get_video_driver()->removeHardwareBuffer(buf);
 		}
-		m->drop();
 	}
+}
+
+MapBlockMesh::~MapBlockMesh()
+{
+	removeHardwareBuffers();
+	for (scene::IMesh *m : m_mesh)
+		m->drop();
 	delete m_minimap_mapblock;
 }
 

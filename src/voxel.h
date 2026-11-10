@@ -381,8 +381,10 @@ public:
 	}
 	MapNode getNodeNoEx(const v3s16 &p)
 	{
-		VoxelArea voxel_area(p);
-		addArea(voxel_area);
+		if (!m_area.contains(p)) {
+			VoxelArea voxel_area(p);
+			addArea(voxel_area);
+		}
 
 		if (m_flags[m_area.index(p)] & VOXELFLAG_NO_DATA) {
 			return {CONTENT_IGNORE};

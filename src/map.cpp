@@ -331,7 +331,7 @@ struct TimeOrderedMapBlock {
 	Updates usage timers
 */
 void Map::timerUpdate(float dtime, float unload_timeout, s32 max_loaded_blocks,
-		std::vector<v3s16> *unloaded_blocks)
+		std::vector<v3s16> *unloaded_blocks, std::vector<MapBlock *> *detached_blocks)
 {
 	bool save_before_unloading = maySaveBlocks();
 
@@ -431,7 +431,12 @@ void Map::timerUpdate(float dtime, float unload_timeout, s32 max_loaded_blocks,
 
 	for (auto &it : block_deletion_queue) {
 		v3s16 p = it.second->getPos();
-		it.first->deleteBlock(it.second);
+		if (detached_blocks) {
+			it.first->detachBlock(it.second);
+			detached_blocks->push_back(it.second);
+		} else {
+			it.first->deleteBlock(it.second);
+		}
 
 		if (unloaded_blocks)
 			unloaded_blocks->push_back(p);

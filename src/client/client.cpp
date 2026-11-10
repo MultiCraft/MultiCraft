@@ -409,6 +409,9 @@ Client::~Client()
 				block->refDrop();
 		delete r.mesh;
 	}
+	m_discard_thread.stop();
+	m_discard_thread.wait();
+	m_discard_thread.deleteDiscarded();
 
 
 	delete m_inventory_from_server;
@@ -514,10 +517,14 @@ void Client::step(float dtime)
 	const float map_timer_and_unload_dtime = 5.25;
 	if(m_map_timer_and_unload_interval.step(dtime, map_timer_and_unload_dtime)) {
 		std::vector<v3s16> deleted_blocks;
+		std::vector<MapBlock *> detached_blocks;
 		m_env.getMap().timerUpdate(map_timer_and_unload_dtime,
 			std::max(g_settings->getFloat("client_unload_unused_data_timeout"), 0.0f),
 			g_settings->getS32("client_mapblock_limit"),
-			&deleted_blocks);
+			&deleted_blocks, &detached_blocks);
+		for (MapBlock *block : detached_blocks)
+			m_discard_thread.discard(block);
+		m_discard_thread.deferUpdate();
 
 		/*
 			Send info to server
@@ -642,7 +649,7 @@ void Client::step(float dtime)
 			if (block) {
 				// Delete the old mesh
 				m_env.getClientMap().onMeshDeleted(block);
-				delete block->mesh;
+				m_discard_thread.discard(block->mesh);
 				block->mesh = nullptr;
 
 				if (r.mesh) {
@@ -689,8 +696,10 @@ void Client::step(float dtime)
 				sendGotBlocks(blocks_to_ack);
 		}
 
-		if (num_processed_meshes > 0)
+		if (num_processed_meshes > 0) {
 			g_profiler->graphAdd("num_processed_meshes", num_processed_meshes);
+			m_discard_thread.deferUpdate();
+		}
 
 		auto shadow_renderer = RenderingEngine::get_shadow_renderer();
 		if (shadow_renderer && force_update_shadows)
@@ -2002,6 +2011,7 @@ bool Client::afterContentReceived()
 	// Start mesh update thread after setting up content definitions
 	infostream<<"- Starting mesh update thread"<<std::endl;
 	m_mesh_update_thread.start();
+	m_discard_thread.start();
 
 	m_state = LC_Ready;
 	sendReady();

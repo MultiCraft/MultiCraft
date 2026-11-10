@@ -522,6 +522,7 @@ private:
 
 
 	MeshUpdateThread m_mesh_update_thread;
+	DiscardThread m_discard_thread;
 	ClientEnvironment m_env;
 	ParticleManager m_particle_manager;
 	std::unique_ptr<con::Connection> m_con;

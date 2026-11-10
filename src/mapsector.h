@@ -56,6 +56,9 @@ public:
 
 	void insertBlock(MapBlock *block);
 
+	// Takes the block out without deleting it
+	void detachBlock(MapBlock *block);
+
 	void deleteBlock(MapBlock *block);
 
 	void getBlocks(MapBlockVect &dest);

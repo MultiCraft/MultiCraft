@@ -36,6 +36,17 @@ class IShaderSource;
 class MapBlock;
 struct MinimapMapblock;
 
+// The settings the mesh generator reads per face, taken once for a game
+struct MeshGenSettings
+{
+	bool waving_liquids = false;
+	bool force_not_tiling = false;
+	// Gamma space multiply factors of ambient occlusion
+	float light_amount[3] = {1.0f, 1.0f, 1.0f};
+
+	void read();
+};
+
 struct MeshMakeData
 {
 	VoxelManipulator m_vmanip;
@@ -44,6 +55,8 @@ struct MeshMakeData
 	bool m_smooth_lighting = false;
 
 	Client *m_client;
+	const NodeDefManager *m_nodedef;
+	MeshGenSettings m_settings;
 
 	MeshMakeData(Client *client);
 
@@ -52,6 +65,9 @@ struct MeshMakeData
 	*/
 	void fillBlockDataBegin(const v3s16 &blockpos);
 	void fillBlockData(const v3s16 &block_offset, MapNode *data);
+
+	// The part of a block at this offset that the generator reads
+	static void neighborArea(const v3s16 &block_offset, v3s16 &from, v3s16 &size);
 
 	/*
 		Copy central data directly from block, and other data from
@@ -106,6 +122,9 @@ public:
 	// Builds the mesh given
 	MapBlockMesh(MeshMakeData *data, v3s16 camera_offset);
 	~MapBlockMesh();
+
+	// On the main thread, for a mesh deleted on another
+	void removeHardwareBuffers();
 
 	// Main animation function, parameters:
 	//   faraway: whether the block is far away from the camera (~50 nodes)
@@ -166,6 +185,8 @@ private:
 	ITextureSource *m_tsrc;
 	IShaderSource *m_shdrsrc;
 
+	// The driver may hold buffers of the mesh until removeHardwareBuffers()
+	bool m_hardware_buffers = true;
 	v3s16 m_camera_offset;
 
 	// Must animate() be called before rendering?

@@ -108,7 +108,7 @@ void MapSector::insertBlock(MapBlock *block)
 	m_blocks[block_y] = block;
 }
 
-void MapSector::deleteBlock(MapBlock *block)
+void MapSector::detachBlock(MapBlock *block)
 {
 	s16 block_y = block->getPos().Y;
 
@@ -117,6 +117,11 @@ void MapSector::deleteBlock(MapBlock *block)
 
 	// Remove from container
 	m_blocks.erase(block_y);
+}
+
+void MapSector::deleteBlock(MapBlock *block)
+{
+	detachBlock(block);
 
 	// Delete
 	delete block;

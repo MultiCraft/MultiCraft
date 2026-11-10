@@ -79,6 +79,7 @@ private:
 
 	// TODO: Add callback to update these when g_settings changes
 	bool m_cache_smooth_lighting;
+	MeshGenSettings m_cache_settings;
 	int m_meshgen_block_cache_size;
 
 	void fillDataFromMapBlocks(QueuedMeshUpdate *q);
@@ -122,4 +123,27 @@ private:
 
 protected:
 	virtual void doUpdate();
+};
+
+/*
+	Deletes what the main thread no longer uses, so that freeing hundreds of
+	blocks at once does not hold up a frame
+*/
+class DiscardThread : public UpdateThread
+{
+public:
+	DiscardThread() : UpdateThread("Discard") {}
+
+	// Main thread only: these remove the hardware buffers
+	void discard(MapBlockMesh *mesh);
+	void discard(MapBlock *block);
+
+	void deleteDiscarded();
+
+protected:
+	virtual void doUpdate() { deleteDiscarded(); }
+
+private:
+	MutexedQueue<MapBlockMesh *> m_meshes;
+	MutexedQueue<MapBlock *> m_blocks;
 };

@@ -42,6 +42,7 @@ MeshUpdateQueue::MeshUpdateQueue(Client *client):
 	m_client(client)
 {
 	m_cache_smooth_lighting = g_settings->getBool("smooth_lighting");
+	m_cache_settings.read();
 	m_meshgen_block_cache_size = g_settings->getS32("meshgen_block_cache_size");
 }
 
@@ -55,6 +56,48 @@ MeshUpdateQueue::~MeshUpdateQueue()
 				block->refDrop();
 		delete q;
 	}
+}
+
+// Of the nodes of the block that each neighbour's mesh reads
+static void hashMeshSides(MapBlock *block)
+{
+	const MapNode *nodes = block->getData();
+	for (s16 bz = -1; bz <= 1; bz++)
+	for (s16 by = -1; by <= 1; by++)
+	for (s16 bx = -1; bx <= 1; bx++) {
+		if (bx == 0 && by == 0 && bz == 0)
+			continue;
+		v3s16 from, size;
+		MeshMakeData::neighborArea(v3s16(bx, by, bz), from, size);
+		u64 hash = 14695981039346656037ULL;
+		for (s16 z = from.Z; z < from.Z + size.Z; z++)
+		for (s16 y = from.Y; y < from.Y + size.Y; y++)
+		for (s16 x = from.X; x < from.X + size.X; x++) {
+			const MapNode &n = nodes[z * MAP_BLOCKSIZE * MAP_BLOCKSIZE + y * MAP_BLOCKSIZE + x];
+			hash = (hash ^ ((u32)n.param0 | (u32)n.param1 << 16 | (u32)n.param2 << 24)) *
+					1099511628211ULL;
+		}
+		block->mesh_side_hashes[(bz + 1) * 9 + (by + 1) * 3 + bx + 1] = hash;
+	}
+	block->mesh_sides_changed = false;
+}
+
+// Of everything around the block at p what its mesh reads
+static u64 hashMeshNeighbors(Map *map, v3s16 p)
+{
+	u64 hash = 14695981039346656037ULL;
+	for (s16 z = -1; z <= 1; z++)
+	for (s16 x = -1; x <= 1; x++)
+	for (s16 y = -1; y <= 1; y++) {
+		if (x == 0 && y == 0 && z == 0)
+			continue;
+		MapBlock *neighbor = map->getBlockNoCreateNoEx(p + v3s16(x, y, z));
+		if (neighbor && neighbor->mesh_sides_changed)
+			hashMeshSides(neighbor);
+		const size_t i = (z + 1) * 9 + (y + 1) * 3 + x + 1;
+		hash = (hash ^ (neighbor ? neighbor->mesh_side_hashes[i] : 0)) * 1099511628211ULL;
+	}
+	return hash;
 }
 
 bool MeshUpdateQueue::addBlock(Map *map, v3s16 p, bool ack_block_to_server, bool urgent)
@@ -167,6 +210,7 @@ void MeshUpdateQueue::fillDataFromMapBlocks(QueuedMeshUpdate *q)
 
 	data->setCrack(q->crack_level, q->crack_pos);
 	data->setSmoothLighting(m_cache_smooth_lighting);
+	data->m_settings = m_cache_settings;
 }
 
 /*
@@ -192,13 +236,21 @@ void MeshUpdateThread::updateBlock(Map *map, v3s16 p, bool ack_block_to_server,
 				<< p.X << ", " << p.Y << ", " << p.Z << ")" << std::endl;
 		return;
 	}
+	map->getBlockNoCreateNoEx(p)->mesh_neighbors_hash = hashMeshNeighbors(map, p);
 	if (update_neighbors) {
-		if (many_neighbors) {
-			for (v3s16 dp : g_26dirs)
-				m_queue_in.addBlock(map, p + dp, false, urgent);
-		} else {
-			for (v3s16 dp : g_6dirs)
-				m_queue_in.addBlock(map, p + dp, false, urgent);
+		// The first 6 directions are the faces
+		const size_t count = many_neighbors ? 26 : 6;
+		for (size_t i = 0; i < count; i++) {
+			const v3s16 neighbor_p = p + g_26dirs[i];
+			MapBlock *neighbor = map->getBlockNoCreateNoEx(neighbor_p);
+			if (!neighbor)
+				continue;
+			// A mesh that would read the same around itself stays as it is
+			const u64 hash = hashMeshNeighbors(map, neighbor_p);
+			if (neighbor->mesh_neighbors_hash == hash)
+				continue;
+			neighbor->mesh_neighbors_hash = hash;
+			m_queue_in.addBlock(map, neighbor_p, false, urgent);
 		}
 	}
 	deferUpdate();
@@ -237,4 +289,31 @@ void MeshUpdateThread::doUpdate()
 
 		delete q;
 	}
+}
+
+/*
+	DiscardThread
+*/
+
+void DiscardThread::discard(MapBlockMesh *mesh)
+{
+	if (!mesh)
+		return;
+	mesh->removeHardwareBuffers();
+	m_meshes.push_back(mesh);
+}
+
+void DiscardThread::discard(MapBlock *block)
+{
+	if (block->mesh)
+		block->mesh->removeHardwareBuffers();
+	m_blocks.push_back(block);
+}
+
+void DiscardThread::deleteDiscarded()
+{
+	while (!m_meshes.empty())
+		delete m_meshes.pop_frontNoEx();
+	while (!m_blocks.empty())
+		delete m_blocks.pop_frontNoEx();
 }

@@ -233,6 +233,10 @@ void VoxelManipulator::copyFrom(MapNode *src, const VoxelArea& src_area,
 
 	s32 src_step = src_area.getExtent().X;
 	s32 dest_step = m_area.getExtent().X;
+	// As dest_mod, for a copy of only part of the source's height
+	s32 src_mod = src_area.index(from_pos.X, from_pos.Y, from_pos.Z + 1)
+			- src_area.index(from_pos.X, from_pos.Y, from_pos.Z)
+			- src_step * size.Y;
 	s32 dest_mod = m_area.index(to_pos.X, to_pos.Y, to_pos.Z + 1)
 			- m_area.index(to_pos.X, to_pos.Y, to_pos.Z)
 			- dest_step * size.Y;
@@ -247,6 +251,7 @@ void VoxelManipulator::copyFrom(MapNode *src, const VoxelArea& src_area,
 			i_src += src_step;
 			i_local += dest_step;
 		}
+		i_src += src_mod;
 		i_local += dest_mod;
 	}
 }

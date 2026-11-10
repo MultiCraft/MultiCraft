@@ -204,9 +204,11 @@ public:
 	/*
 		Updates usage timers and unloads unused blocks and sectors.
 		Saves modified blocks before unloading if possible.
+		With detached_blocks the caller deletes the unloaded blocks.
 	*/
 	void timerUpdate(float dtime, float unload_timeout, s32 max_loaded_blocks,
-			std::vector<v3s16> *unloaded_blocks=NULL);
+			std::vector<v3s16> *unloaded_blocks=NULL,
+			std::vector<MapBlock *> *detached_blocks=NULL);
 
 	/*
 		Unloads all blocks with a zero refCount().

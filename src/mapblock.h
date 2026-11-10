@@ -116,6 +116,9 @@ public:
 		}
 		if (mod == MOD_STATE_WRITE_NEEDED)
 			contents_cached = false;
+#ifndef SERVER
+		mesh_sides_changed = true;
+#endif
 	}
 
 	inline u32 getModified()
@@ -497,6 +500,12 @@ public:
 
 #ifndef SERVER // Only on client
 	MapBlockMesh *mesh = nullptr;
+	// Of what the last requested mesh reads around the block
+	u64 mesh_neighbors_hash = 0;
+	// Of the nodes each neighbour's mesh reads here, [(z + 1) * 9 + (y + 1) * 3 + x + 1] for
+	// the block at -(x, y, z); counted again on the next read once the nodes change
+	u64 mesh_side_hashes[27];
+	bool mesh_sides_changed = true;
 #endif
 
 	NodeMetadataList m_node_metadata;
