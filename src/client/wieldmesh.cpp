@@ -356,6 +356,8 @@ static scene::SMesh *createSpecialNodeMesh(Client *client, MapNode n,
 			colors->push_back(
 				ItemPartColor(p.layer.has_color, p.layer.color));
 		}
+	// The engine culls by this box, a new SMesh has none
+	mesh->recalculateBoundingBox();
 	return mesh;
 }
 
@@ -558,6 +560,9 @@ void WieldMeshSceneNode::render()
 
 void WieldMeshSceneNode::changeToMesh(scene::IMesh *mesh)
 {
+	// The new mesh keeps the light until the next update, or its first frame is black
+	const video::SColor light = m_meshnode->getMaterial(0).EmissiveColor;
+
 	if (!mesh) {
 		scene::IMesh *dummymesh = g_extrusion_mesh_cache->createCube();
 		m_meshnode->setVisible(false);
@@ -565,8 +570,10 @@ void WieldMeshSceneNode::changeToMesh(scene::IMesh *mesh)
 		dummymesh->drop();  // m_meshnode grabbed it
 	} else {
 		m_meshnode->setMesh(mesh);
+		mesh->setHardwareMappingHint(scene::EHM_STATIC);
 	}
 
+	setNodeLightColor(light);
 	m_meshnode->setMaterialFlag(video::EMF_LIGHTING, m_lighting);
 	// need to normalize normals when lighting is enabled (because of setScale())
 	m_meshnode->setMaterialFlag(video::EMF_NORMALIZE_NORMALS, m_lighting);

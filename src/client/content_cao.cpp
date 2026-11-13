@@ -735,12 +735,16 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 			mesh->addMeshBuffer(buf);
 			buf->drop();
 		}
+		// The engine culls by this box, a new SMesh has none
+		mesh->recalculateBoundingBox();
+		mesh->setHardwareMappingHint(scene::EHM_STATIC);
 		m_meshnode = m_smgr->addMeshSceneNode(mesh, m_matrixnode);
 		m_meshnode->grab();
 		mesh->drop();
 	} else if (m_prop.visual == "cube") {
 		grabMatrixNode();
 		scene::IMesh *mesh = createCubeMesh(v3f(BS,BS,BS));
+		mesh->setHardwareMappingHint(scene::EHM_STATIC);
 		m_meshnode = m_smgr->addMeshSceneNode(mesh, m_matrixnode);
 		m_meshnode->grab();
 		mesh->drop();

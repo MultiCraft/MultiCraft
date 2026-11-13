@@ -175,6 +175,7 @@ void setMeshBufferColor(scene::IMeshBuffer *buf, const video::SColor &color)
 	u8 *vertices = (u8 *) buf->getVertices();
 	for (u32 i = 0; i < vertex_count; i++)
 		((video::S3DVertex *) (vertices + i * stride))->Color = color;
+	buf->setDirty(scene::EBT_VERTEX);
 }
 
 void setAnimatedMeshColor(scene::IAnimatedMeshSceneNode *node, const video::SColor &color)
@@ -199,8 +200,14 @@ void setMeshBufferTextureCoords(scene::IMeshBuffer *buf, const v2f *uv, u32 coun
 	const u32 stride = getVertexPitchFromType(buf->getVertexType());
 	assert(buf->getVertexCount() >= count);
 	u8 *vertices = (u8 *) buf->getVertices();
-	for (u32 i = 0; i < count; i++)
-		((video::S3DVertex*) (vertices + i * stride))->TCoords = uv[i];
+	// Signs set the same coordinates every step: the driver copies only changed ones again
+	for (u32 i = 0; i < count; i++) {
+		v2f &coords = ((video::S3DVertex*) (vertices + i * stride))->TCoords;
+		if (coords != uv[i]) {
+			coords = uv[i];
+			buf->setDirty(scene::EBT_VERTEX);
+		}
+	}
 }
 
 template <typename F>
@@ -230,6 +237,7 @@ void colorizeMeshBuffer(scene::IMeshBuffer *buf, const video::SColor *buffercolo
 		// Apply shading
 		applyFacesShading(*vc, vertex->Normal);
 	}
+	buf->setDirty(scene::EBT_VERTEX);
 }
 
 void setMeshColorByNormalXYZ(scene::IMesh *mesh,
@@ -395,6 +403,7 @@ scene::SMesh* cloneMesh(scene::IMesh *src_mesh)
 		temp_buf->drop();
 
 	}
+	dst_mesh->recalculateBoundingBox();
 	return dst_mesh;
 }
 
