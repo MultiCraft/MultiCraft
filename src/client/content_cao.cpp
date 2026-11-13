@@ -764,7 +764,8 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 			m_animated_meshnode = m_smgr->addAnimatedMeshSceneNode(mesh, m_matrixnode);
 			m_animated_meshnode->grab();
 			mesh->drop(); // The scene node took hold of it
-			m_animated_meshnode->animateJoints(); // Needed for some animations
+			// Bone nodes are made on first use: most meshes never read them
+			m_joints_read = false;
 			m_animated_meshnode->setScale(m_prop.visual_size);
 
 			// set vertex colors to ensure alpha is set
@@ -1221,9 +1222,31 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 		if (m_matrixnode)
 			updatePositionRecursive(m_matrixnode);
 		m_animated_meshnode->updateAbsolutePosition();
-		m_animated_meshnode->animateJoints();
-		updateBonePosition();
+		// Unread bone nodes are left alone, so the joints are not copied into them every frame
+		const bool joints_read = readsJoints();
+		if (joints_read != m_joints_read) {
+			// A blend draws the pose animateJoints() leaves in the bone nodes
+			m_animated_meshnode->setJointMode(!joints_read ? scene::EJUOR_NONE :
+					m_animation_blend > 0.0f ? scene::EJUOR_CONTROL : scene::EJUOR_READ);
+			m_joints_read = joints_read;
+		}
+		if (joints_read) {
+			m_animated_meshnode->animateJoints();
+			updateBonePosition();
+		}
 	}
+}
+
+bool GenericCAO::readsJoints() const
+{
+	if (!m_bone_position.empty() || m_animation_blend > 0.0f)
+		return true;
+	for (int id : m_attachment_child_ids) {
+		GenericCAO *child = m_env->getGenericCAO(id);
+		if (child && !child->m_attachment_bone.empty())
+			return true;
+	}
+	return false;
 }
 
 void GenericCAO::updateTexturePos()

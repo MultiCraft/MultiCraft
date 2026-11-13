@@ -1070,6 +1070,8 @@ bool Game::startup(bool *kill,
 	smgr = m_rendering_engine->get_scene_manager();
 
 	smgr->getParameters()->setAttribute(scene::OBJ_LOADER_IGNORE_MATERIAL_FILES, true);
+	// Entities whose bone nodes nobody reads are posed only when drawn
+	smgr->getParameters()->setAttribute(scene::SKINNED_POSE_ON_RENDER_ONLY, true);
 
 	// Reinit runData
 	runData = GameRunData();

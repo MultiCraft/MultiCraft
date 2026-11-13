@@ -105,6 +105,8 @@ private:
 	bool m_animation_loop = true;
 	// stores position and rotation for each bone name
 	std::unordered_map<std::string, core::vector2d<v3f>> m_bone_position;
+	// Bone nodes are posed every step only while something reads them
+	bool m_joints_read = false;
 
 	int m_attachment_parent_id = 0;
 	std::unordered_set<int> m_attachment_child_ids;
@@ -271,6 +273,9 @@ public:
 	void updateAnimationSpeed();
 
 	void updateBonePosition();
+
+	// Whether the bone nodes are read: set bone positions, blending or an object on a bone
+	bool readsJoints() const;
 
 	void setBonePosition(const std::string &bone, v3f position, v3f rotation) override;
 
