@@ -145,6 +145,9 @@ public:
 	//! Camera offset the vertices were baked against.
 	v3s16 getCameraOffset() const { return m_camera_offset; }
 
+	//! Set once a new mesh is asked for in place of this one, made at an old camera offset
+	bool rebuild_asked = false;
+
 	scene::IMesh *getMesh(u8 layer)
 	{
 		return m_mesh[layer];

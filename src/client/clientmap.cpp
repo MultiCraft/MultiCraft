@@ -326,6 +326,16 @@ void ClientMap::updateDrawList()
 	std::sort(m_drawlist.begin(), m_drawlist.end(),
 			[] (DrawListItem const &a, DrawListItem const &b) { return a.distance > b.distance; });
 
+	// Each camera offset in a list of buffers costs renderMap another bind of its material, so
+	// meshes in view built at an old offset are made again
+	for (const DrawListItem &item : m_drawlist) {
+		MapBlockMesh *mesh = item.block->mesh;
+		if (mesh && !mesh->rebuild_asked && mesh->getCameraOffset() != m_camera_offset) {
+			mesh->rebuild_asked = true;
+			m_client->addUpdateMeshTask(item.block->getPos());
+		}
+	}
+
 	g_profiler->avg("MapBlock meshes in range [#]", blocks_in_range_with_mesh);
 	g_profiler->avg("MapBlocks occlusion culled [#]", blocks_occlusion_culled);
 	g_profiler->avg("MapBlocks drawn [#]", m_drawlist.size());
