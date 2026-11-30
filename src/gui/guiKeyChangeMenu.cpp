@@ -389,8 +389,15 @@ bool GUIKeyChangeMenu::OnEvent(const SEvent& event)
 	if (event.EventType == EET_KEY_INPUT_EVENT && active_key
 			&& event.KeyInput.PressedDown) {
 
-		bool prefer_character = shift_down && event.KeyInput.Char != 0;
-		KeyPress kp(event.KeyInput, prefer_character);
+		KeyPress kp(event.KeyInput);
+		// With Shift, or on an OEM key that types different characters on different layouts, the
+		// key is kept by the character it typed if the game knows it and no key has it of its own
+		if (event.KeyInput.Char != 0 && (shift_down || strncmp(kp.sym(), "KEY_OEM_", 8) == 0)) {
+			const KeyPress typed(event.KeyInput, true);
+			KeyPress named(typed.sym());
+			if (*typed.sym() && named.getKeyCode() == irr::KEY_KEY_CODES_COUNT)
+				kp = typed;
+		}
 
 		if (event.KeyInput.Key == irr::KEY_DELETE)
 			kp = KeyPress(""); // To erase key settings
