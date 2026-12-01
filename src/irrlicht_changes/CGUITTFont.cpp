@@ -35,6 +35,27 @@
 #include <harfbuzz/hb-ot.h>
 #include "debug.h"
 #include "util/string.h"
+#ifdef __APPLE__
+#include <algorithm>
+#include "gettext.h"
+#include "porting.h"
+
+static bool drawCoreTextEmoji(FT_UInt glyph, float size, std::vector<irr::u8> &pixels,
+		irr::u32 &width, irr::u32 &height)
+{
+	width = height = 0;
+	irr::u8 *drawn = MultiCraft::drawEmoji(glyph, size, &width, &height);
+	pixels.assign(drawn, drawn + width * height * 4);
+	free(drawn);
+	return !pixels.empty();
+}
+
+static hb_script_t scriptOf(uint32_t c)
+{
+	hb_script_t script = hb_unicode_script(hb_unicode_funcs_get_default(), c);
+	return script == HB_SCRIPT_INHERITED || script == HB_SCRIPT_UNKNOWN ? HB_SCRIPT_COMMON : script;
+}
+#endif
 
 
 namespace irr
@@ -259,6 +280,11 @@ void SGUITTGlyph::preload(u32 char_index, FT_Face face,
 		scale = parent->getColorEmojiScale();
 	}
 
+#ifdef __APPLE__
+	const bool ct_emoji = face == parent->getAppleEmojiFace();
+	std::vector<u8> ct_pixels;
+	if (!ct_emoji)
+#endif
 	// Attempt to load the glyph.
 	if (FT_Load_Glyph(face, char_index, loadFlags) != FT_Err_Ok)
 		// TODO: error message?
@@ -344,6 +370,23 @@ void SGUITTGlyph::preload(u32 char_index, FT_Face face,
 		bits = glyph_slot->bitmap;
 		int bitmap_top = parent->getColorEmojiOffset();
 		offset = core::vector2di(glyph_slot->bitmap_left * scale, bitmap_top);
+#ifdef __APPLE__
+		if (ct_emoji) {
+			// An empty glyph still advances
+			u32 width, height;
+			bool drawn = drawCoreTextEmoji(char_index,
+					face->available_sizes[best_fixed_size_index].y_ppem / 64.f, ct_pixels,
+					width, height);
+			bits = FT_Bitmap();
+			bits.rows = height;
+			bits.width = width;
+			bits.pitch = width * 4;
+			bits.buffer = ct_pixels.data();
+			bits.num_grays = 256;
+			bits.pixel_mode = drawn ? FT_PIXEL_MODE_BGRA : FT_PIXEL_MODE_GRAY;
+			offset = core::vector2di(0, bitmap_top);
+		}
+#endif
 
 	} else {
 #ifdef USE_HARFBUZZ_RASTER
@@ -684,6 +727,10 @@ bool CGUITTFont::load(const io::path& filename, const u32 size)
 	// Store our face.
 	filenames.push_back(filename);
 	tt_faces.push_back(face->face);
+#ifdef __APPLE__
+	if (filename == apple_emoji_path)
+		apple_emoji_face = face->face;
+#endif
 
 	if (tt_faces.size() == 1) {
 		// Store font metrics.
@@ -741,6 +788,19 @@ bool CGUITTFont::loadAdditionalFont(const io::path& filename, bool is_emoji_font
 	return true;
 }
 
+#ifdef __APPLE__
+bool CGUITTFont::loadSystemEmojiFont()
+{
+	char *path = MultiCraft::getSystemEmojiFont();
+	apple_emoji_path = path;
+	bool loaded = *path && loadAdditionalFont(path, true);
+	free(path);
+	if (!loaded)
+		apple_emoji_face = nullptr;
+	return loaded;
+}
+#endif
+
 bool CGUITTFont::testEmojiFont(const io::path& filename)
 {
 	FT_Face face = nullptr;
@@ -794,6 +854,13 @@ bool CGUITTFont::testEmojiFont(const io::path& filename)
 		FT_Select_Size(face, best_fixed_size_index);
 	}
 
+#ifdef __APPLE__
+	if (face == apple_emoji_face) {
+		std::vector<u8> pixels;
+		u32 width, height;
+		return drawCoreTextEmoji(char_index, size, pixels, width, height);
+	}
+#endif
 	if (FT_Load_Glyph(face, char_index, flags) != FT_Err_Ok)
 		return false;
 
@@ -835,6 +902,16 @@ void CGUITTFont::calculateColorEmojiParams(FT_Face face)
 
 		FT_Int32 flags = load_flags | FT_LOAD_COLOR;
 
+#ifdef __APPLE__
+		// Measure it as Core Text draws it, at the strike size
+		std::vector<u8> pixels;
+		u32 width, rows;
+		if (face == apple_emoji_face) {
+			if (drawCoreTextEmoji(glyph_index, face->available_sizes[best_index].y_ppem / 64.f,
+					pixels, width, rows))
+				scale = (float)height / rows;
+		} else
+#endif
 		if (FT_Load_Glyph(face, glyph_index, flags) == FT_Err_Ok) {
 			if (face->glyph->bitmap.rows > 0) {
 				scale = (float)height / face->glyph->bitmap.rows;
@@ -889,7 +966,17 @@ void CGUITTFont::calculateMaxFontHeight()
 std::vector<ShapedRun> CGUITTFont::shapeText(const core::stringw& text,
 		bool use_rtl) const
 {
-	return *shaped_cache[use_rtl ? 1 : 0].lookupCache(text);
+	const std::vector<ShapedRun> *runs = shaped_cache[use_rtl ? 1 : 0].lookupCache(text);
+#ifdef __APPLE__
+	// Shaping added a system face, which the texts shaped before may need too
+	while (shaped_stale) {
+		shaped_stale = false;
+		shaped_cache[0].invalidate();
+		shaped_cache[1].invalidate();
+		runs = shaped_cache[use_rtl ? 1 : 0].lookupCache(text);
+	}
+#endif
+	return *runs;
 }
 
 std::vector<ShapedRun> CGUITTFont::shapeUncached(const core::stringw& text,
@@ -1021,14 +1108,37 @@ std::vector<TextRun> CGUITTFont::splitIntoFontRuns(
 		bool is_variation_selector = (codepoint >= 0xFE00 && codepoint <= 0xFE0F) ||
 				(codepoint >= 0xE0100 && codepoint <= 0xE01EF);
 		bool is_emoji_modifier = (codepoint >= 0x1F3FB && codepoint <= 0x1F3FF);
+		bool is_keycap = (codepoint == 0x20E3);
 
-		if (is_zwj || is_variation_selector || is_emoji_modifier)
+		if (is_zwj || is_variation_selector || is_emoji_modifier || is_keycap)
 			continue;
 
-		s32 face_for_char = getFaceIndexByChar(codepoint);
+		// A character the emoji selector or the keycap mark follows is drawn by the emoji font,
+		// but ©, ® and ™ stay in the text font's color
+		u32 next = i + (codepoint > 0xFFFF && sizeof(wchar_t) == 2 ? 2 : 1);
+		s32 face_for_char = -1;
+		if (next < text.size() && (text[next] == 0xFE0F || text[next] == 0x20E3) &&
+				codepoint != 0xA9 && codepoint != 0xAE && codepoint != 0x2122)
+			for (size_t f = 0; f < tt_faces.size() && face_for_char == -1; f++)
+				if (FT_HAS_COLOR(tt_faces[f]) && FT_Get_Char_Index(tt_faces[f], codepoint))
+					face_for_char = f;
+		if (face_for_char == -1)
+			face_for_char = getFaceIndexByChar(codepoint);
 		if (face_for_char == -1)
 			face_for_char = 0;
 
+#ifdef __APPLE__
+		// A combining mark stays with its letter, or the two are not composed
+		if (current_face != SIZE_MAX && hb_unicode_general_category(hb_unicode_funcs_get_default(),
+				codepoint) == HB_UNICODE_GENERAL_CATEGORY_NON_SPACING_MARK)
+			continue;
+
+		// Punctuation missing from the game fonts uses the system face of the text around it
+		if (system_face_scripts.count(face_for_char) && system_face_scripts.count(current_face) &&
+				scriptOf(codepoint) == HB_SCRIPT_COMMON &&
+				FT_Get_Char_Index(tt_faces[current_face], codepoint))
+			face_for_char = current_face;
+#endif
 		if ((size_t)face_for_char != current_face) {
 			if (current_face != SIZE_MAX)
 				runs.push_back({current_face, run_start, i - run_start});
@@ -1703,12 +1813,164 @@ s32 CGUITTFont::getFaceIndexByChar(uint32_t c) const
 	for (size_t i = 0; i < tt_faces.size(); i++) {
 		u32 glyph = FT_Get_Char_Index(tt_faces[i], c);
 
+#ifdef __APPLE__
+		// System faces are chosen by pickSystemFace
+		if (system_face_scripts.count(i))
+			continue;
+#endif
 		if (glyph != 0)
 			return i;
 	}
 
+#ifdef __APPLE__
+	return const_cast<CGUITTFont *>(this)->pickSystemFace(c);
+#else
 	return -1;
+#endif
 }
+
+#ifdef __APPLE__
+//! Picks a system face that has c and that the system uses for its script, asked once per face
+//! and script. Punctuation, symbols and marks take the first face that has them
+s32 CGUITTFont::pickSystemFace(uint32_t c)
+{
+	hb_script_t script = scriptOf(c);
+	s32 refused = -1;
+	for (auto &[index, scripts] : system_face_scripts) {
+		if (!FT_Get_Char_Index(tt_faces[index], c))
+			continue;
+		if (script == HB_SCRIPT_COMMON)
+			return index;
+		if (auto shows = scripts.find(script); shows != scripts.end()) {
+			if (shows->second)
+				return index;
+			if (refused < 0)
+				refused = index;
+			continue;
+		}
+		s32 picked = loadSystemFace(c);
+		if (picked < 0)
+			return index;
+		scripts.try_emplace(script, (size_t)picked == index);
+		return picked;
+	}
+
+	// A face the system didn't choose is still better than an empty box
+	s32 index = loadSystemFace(c);
+	return index >= 0 ? index : refused;
+}
+
+//! The system face named key, opened by open the first time; -1 if it lacks c
+s32 CGUITTFont::addSystemFace(uint32_t c, const std::string &key_utf8,
+		const std::function<FT_Face()> &open)
+{
+	io::path key = key_utf8.c_str();
+	if (system_face_unreadable.count(key_utf8))
+		return -1;
+
+	hb_script_t script = scriptOf(c);
+	SGUITTFace *face = nullptr;
+	if (auto node = c_faces.find(key); node != c_faces.end()) {
+		face = node->second;
+		// Already loaded for another script, use it for this one too, unless the system chose
+		// another face for this script before
+		if (auto loaded = std::find(tt_faces.begin(), tt_faces.end(), face->face);
+				loaded != tt_faces.end()) {
+			size_t index = loaded - tt_faces.begin();
+			if (!FT_Get_Char_Index(*loaded, c))
+				return -1;
+			system_face_scripts[index].try_emplace(script, true);
+			return index;
+		}
+		face->grab();
+	} else if (FT_Face ft_face = open()) {
+		face = new SGUITTFace();
+		face->face = ft_face;
+		c_faces.emplace(key, face);
+	} else {
+		system_face_unreadable.insert(key_utf8);
+		return -1;
+	}
+
+	if (!FT_Get_Char_Index(face->face, c)) {
+		if (face->drop())
+			c_faces.erase(key);
+		return -1;
+	}
+
+	shaped_stale = true;
+	filenames.push_back(key);
+	tt_faces.push_back(face->face);
+	system_face_scripts[tt_faces.size() - 1].try_emplace(script, true);
+	// Emoji sizes for a color face the system found
+	if (!color_emoji_target_height) {
+		FT_Set_Pixel_Sizes(tt_faces[0], 0, size);
+		calculateColorEmojiParams(face->face);
+	}
+	return tt_faces.size() - 1;
+}
+
+s32 CGUITTFont::loadSystemFace(uint32_t c)
+{
+	hb_unicode_general_category_t category =
+			hb_unicode_general_category(hb_unicode_funcs_get_default(), c);
+	if (category == HB_UNICODE_GENERAL_CATEGORY_CONTROL ||
+			category == HB_UNICODE_GENERAL_CATEGORY_UNASSIGNED ||
+			category == HB_UNICODE_GENERAL_CATEGORY_PRIVATE_USE ||
+			category == HB_UNICODE_GENERAL_CATEGORY_SURROGATE)
+		return -1;
+
+	return *system_face_answers.lookupCache(c);
+}
+
+s32 CGUITTFont::querySystemFace(uint32_t c)
+{
+	// The language of the current translation
+	std::string language = gettext("LANG_CODE");
+	if (language == "LANG_CODE")
+		language = "";
+	std::replace(language.begin(), language.end(), '_', '-');
+
+	s32 index = -1;
+	// Core Text's first choice, then its fallback list
+	for (bool fallbacks : {false, true}) {
+		char *fonts = MultiCraft::getSystemFonts(c, size, language.c_str(), fallbacks);
+		std::vector<std::string> keys = str_split(std::string(fonts), '\n');
+		free(fonts);
+
+		for (const std::string &key : keys) {
+			size_t hash = key.rfind('#');
+			if (hash == std::string::npos)
+				continue;
+			std::string path = key.substr(0, hash), name = key.substr(hash + 1);
+
+			// Find the face Core Text named in the collection. A variable face is opened by its
+			// named instance, which FreeType takes in the upper 16 bits of the index
+			index = addSystemFace(c, key, [&]() -> FT_Face {
+				FT_Long count = 1;
+				for (FT_Long i = 0; i < count; i++) {
+					FT_Long instances = 0;
+					for (FT_Long j = 0; j <= instances; j++) {
+						FT_Face face = nullptr;
+						if (FT_New_Face(c_library, path.c_str(), (j << 16) | i, &face))
+							break;
+						count = face->num_faces;
+						instances = face->style_flags >> 16;
+						const char *ps = FT_Get_Postscript_Name(face);
+						if (ps && name == ps)
+							return face;
+						FT_Done_Face(face);
+					}
+				}
+				return nullptr;
+			});
+			if (index >= 0)
+				return index;
+		}
+	}
+	return index;
+}
+#endif
 
 void CGUITTFont::setKerningWidth(s32 kerning)
 {

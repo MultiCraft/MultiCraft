@@ -335,9 +335,8 @@ void set_default_settings()
 		"/system/fonts/NotoColorEmoji.ttf";
 	emoji_flags_font = "/system/fonts/NotoColorEmojiFlags.ttf";
 	fallback_font = porting::getDataPath("fonts" DIR_DELIM "DroidSansFallback.ttf");
-#elif defined(__MACH__) && defined(__APPLE__) && !defined(__IOS__)
-	emoji_fonts = "/System/Library/Fonts/Apple Color Emoji.ttc";
-	fallback_font = "/System/Library/Fonts/Helvetica.ttc";
+#elif defined(__APPLE__)
+	// Characters the game's fonts lack come from the fonts Core Text picks
 #else
 	emoji_fonts = porting::getDataPath("fonts" DIR_DELIM "OpenMoji.ttf");
 	fallback_font = porting::getDataPath("fonts" DIR_DELIM "DroidSansFallback.ttf");

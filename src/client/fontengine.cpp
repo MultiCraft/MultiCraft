@@ -295,10 +295,17 @@ gui::IGUIFont *FontEngine::initFont(const FontSpec &spec)
 
 		if (font) {
 			std::vector<std::string> emoji_paths = split(emoji_font_path, ',');
+#ifdef __APPLE__
+			// Apple's emoji come from Core Text
+			bool success = font->loadSystemEmojiFont();
+#else
 			bool success = false;
+#endif
 
 			// Load first available system emoji font
 			for (std::string path : emoji_paths) {
+				if (success)
+					break;
 				if (!path.empty() && fs::PathExists(path)) {
 					success = font->loadAdditionalFont(path.c_str(), true);
 					if (success)

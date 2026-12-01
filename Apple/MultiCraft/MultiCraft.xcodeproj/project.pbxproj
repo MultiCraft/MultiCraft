@@ -118,6 +118,7 @@
 		8458618024B1C3BC0040BA4F /* textures in Resources */ = {isa = PBXBuildFile; fileRef = 8458617C24B1C3BB0040BA4F /* textures */; };
 		8463C2992E46BC22002D5BB3 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8463C2982E46BC22002D5BB3 /* AppKit.framework */; };
 		8467285B2C45F27F00269215 /* AppLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 846728512C45F27F00269215 /* AppLogic.swift */; };
+		E30A1C2F5D7B49E8A6F1B0C1 /* Emoji.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30A1C2F5D7B49E8A6F1B0C0 /* Emoji.swift */; };
 		846F883B27A59704007B6210 /* libluajit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 846F883A27A596F9007B6210 /* libluajit.a */; };
 		847C6D4B25D6F483008F5FC8 /* lutf8lib.c in Sources */ = {isa = PBXBuildFile; fileRef = 847C6D4A25D6F483008F5FC8 /* lutf8lib.c */; };
 		848920FD29984994001CB194 /* sdl_semaphore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 848920FA29984994001CB194 /* sdl_semaphore.cpp */; };
@@ -577,6 +578,7 @@
 		8458617C24B1C3BB0040BA4F /* textures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = textures; path = ../../../textures; sourceTree = "<group>"; };
 		8463C2982E46BC22002D5BB3 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
 		846728512C45F27F00269215 /* AppLogic.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppLogic.swift; sourceTree = "<group>"; };
+		E30A1C2F5D7B49E8A6F1B0C0 /* Emoji.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Emoji.swift; sourceTree = "<group>"; };
 		846F883A27A596F9007B6210 /* libluajit.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libluajit.a; path = ../deps/luajit/libluajit.a; sourceTree = "<group>"; };
 		847C6D4925D6F483008F5FC8 /* unidata.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = unidata.h; path = ../../../lib/luautf8/unidata.h; sourceTree = "<group>"; };
 		847C6D4A25D6F483008F5FC8 /* lutf8lib.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = lutf8lib.c; path = ../../../lib/luautf8/lutf8lib.c; sourceTree = "<group>"; };
@@ -1744,6 +1746,7 @@
 			children = (
 				841337162E8C1359005AC38D /* UI */,
 				846728512C45F27F00269215 /* AppLogic.swift */,
+				E30A1C2F5D7B49E8A6F1B0C0 /* Emoji.swift */,
 			);
 			name = "Supporting Files";
 			sourceTree = "<group>";
@@ -1945,6 +1948,7 @@
 				84F20F4425D52975009562A9 /* dungeongen.cpp in Sources */,
 				84F20E5425D5283F009562A9 /* activeobjectmgr.cpp in Sources */,
 				8467285B2C45F27F00269215 /* AppLogic.swift in Sources */,
+				E30A1C2F5D7B49E8A6F1B0C1 /* Emoji.swift in Sources */,
 				84135B9E25D5264C00CA4DCF /* remoteplayer.cpp in Sources */,
 				84135C2025D526D700CA4DCF /* fontengine.cpp in Sources */,
 				84135B8425D5264C00CA4DCF /* chat.cpp in Sources */,

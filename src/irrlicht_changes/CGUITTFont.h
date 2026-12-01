@@ -36,6 +36,10 @@
 #include <vector>
 #include <map>
 #include <map>
+#ifdef __APPLE__
+#include <functional>
+#include <set>
+#endif
 #include "util/container.h"
 #include "util/enriched_string.h"
 #include "util/basic_macros.h"
@@ -416,6 +420,11 @@ namespace gui
 			u32 getColorEmojiTargetHeight() const { return color_emoji_target_height; }
 
 			bool loadAdditionalFont(const io::path& filename, bool is_emoji_font = false);
+#ifdef __APPLE__
+			bool loadSystemEmojiFont();
+			//! The system emoji font, whose emjc images FreeType can't decode: Core Text draws them
+			FT_Face getAppleEmojiFace() const { return apple_emoji_face; }
+#endif
 
 		protected:
 			bool use_monochrome = false;
@@ -449,6 +458,23 @@ namespace gui
 				else load_flags |= FT_LOAD_TARGET_NORMAL;
 			}
 			s32 getFaceIndexByChar(uint32_t c) const;
+#ifdef __APPLE__
+			s32 pickSystemFace(uint32_t c);
+			s32 addSystemFace(uint32_t c, const std::string &key_utf8,
+					const std::function<FT_Face()> &open);
+			s32 loadSystemFace(uint32_t c);
+			s32 querySystemFace(uint32_t c);
+			//! Recent answers of the system, -1 if no face has the character
+			LRUCache<uint32_t, s32> system_face_answers{1024,
+					[](void *font, const uint32_t &c, s32 *index) {
+						*index = static_cast<CGUITTFont *>(font)->querySystemFace(c);
+					}, this};
+			std::set<std::string> system_face_unreadable;
+			//! For each system face index: whether the system uses it for a script
+			std::map<size_t, std::map<hb_script_t, bool>> system_face_scripts;
+			//! A face was added, the shaped texts must be cleared
+			mutable bool shaped_stale = false;
+#endif
 			core::dimension2d<u32> getDimensionUntilEndOfLine(const wchar_t* p) const;
 
 			void createSharedPlane();
@@ -506,6 +532,10 @@ namespace gui
 			float color_emoji_scale = 1.0f;
 			u32 color_emoji_target_height = 0;
 			u32 color_emoji_offset = 0;
+#ifdef __APPLE__
+			io::path apple_emoji_path;
+			FT_Face apple_emoji_face = nullptr;
+#endif
 			u32 max_font_height = 0;
 			f32 density = 1.0f;
 	};
