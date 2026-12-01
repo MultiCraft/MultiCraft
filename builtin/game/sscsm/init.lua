@@ -277,15 +277,18 @@ function sscsm.com_send(pname, channel, msg)
 	-- Otherwise split the message into multiple chunks
 	prefix = prefix .. "\001"
 	local id = #msgids + 1
-	local i = 0
 	msgids[id] = true
-	local total_msgs = math.ceil(#msg / 65000)
+	local chunks, pos = {}, 1
 	repeat
-		i = i + 1
+		-- End before the first byte of a character, a cut one breaks the UTF-8 of both chunks
+		local stop = msg:find("[^\128-\191]", pos + 65000) or #msg + 1
+		chunks[#chunks + 1] = msg:sub(pos, stop - 1)
+		pos = stop
+	until pos > #msg
+	for i, chunk in ipairs(chunks) do
 		core.chat_send_player(pname, prefix .. id .. "\001" .. i ..
-			"\001" .. total_msgs .. "\001" .. msg:sub(1, 65000))
-		msg = msg:sub(65001)
-	until msg == ""
+			"\001" .. #chunks .. "\001" .. chunk)
+	end
 
 	-- Allow the ID to be reused on the next globalstep.
 	core.after(0, function()
