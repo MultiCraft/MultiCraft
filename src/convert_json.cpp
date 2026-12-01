@@ -18,22 +18,26 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 */
 
 #include <iostream>
-#include <sstream>
-#include <memory>
 
 #include "convert_json.h"
+#include "util/string.h"
+
+std::string fastWriteJson(const Json::Value &value, const char *indentation)
+{
+	Json::StreamWriterBuilder builder;
+	builder["indentation"] = indentation;
+	builder["emitUTF8"] = true;
+	std::string out = Json::writeString(builder, value);
+	// jsoncpp copies broken UTF-8 as is, and a chat message with it turns into an error: such text
+	// goes as \u escapes with U+FFFD in place of the broken bytes
+	if (!is_valid_utf8(out)) {
+		builder["emitUTF8"] = false;
+		out = Json::writeString(builder, value);
+	}
+	return out;
+}
 
 void fastWriteJson(const Json::Value &value, std::ostream &to)
 {
-	Json::StreamWriterBuilder builder;
-	builder["indentation"] = "";
-	std::unique_ptr<Json::StreamWriter> writer(builder.newStreamWriter());
-	writer->write(value, &to);
-}
-
-std::string fastWriteJson(const Json::Value &value)
-{
-	std::ostringstream oss;
-	fastWriteJson(value, oss);
-	return oss.str();
+	to << fastWriteJson(value);
 }

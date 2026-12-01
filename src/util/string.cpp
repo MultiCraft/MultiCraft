@@ -215,6 +215,29 @@ wchar_t *utf8_to_wide_c(const char *str)
 }
 
 
+bool is_valid_utf8(const std::string &s)
+{
+	for (size_t i = 0; i < s.size(); i++) {
+		const u8 c = s[i];
+		if (c < 0x80)
+			continue;
+		// The second byte also rules out overlong forms, surrogates and code points past U+10FFFF
+		const u8 lo = c == 0xe0 ? 0xa0 : c == 0xf0 ? 0x90 : 0x80;
+		const u8 hi = c == 0xed ? 0x9f : c == 0xf4 ? 0x8f : 0xbf;
+		const size_t len = UTF8_MULTB_START_LEN(c);
+		if (!IS_UTF8_MULTB_START(c) || i + len > s.size() ||
+				(u8)s[i + 1] < lo || (u8)s[i + 1] > hi)
+			return false;
+		for (size_t k = 2; k < len; k++) {
+			if (!IS_UTF8_MULTB_INNER(s[i + k]))
+				return false;
+		}
+		i += len - 1;
+	}
+	return true;
+}
+
+
 std::string urlencode(const std::string &str)
 {
 	// Encodes non-unreserved URI characters by a percent sign

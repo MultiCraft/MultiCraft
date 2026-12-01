@@ -68,6 +68,7 @@ struct FlagDesc {
 // input/output stuff via Irrlicht
 std::wstring utf8_to_wide(const std::string &input);
 std::string wide_to_utf8(const std::wstring &input);
+bool is_valid_utf8(const std::string &s);
 
 // You must free the returned string!
 // The returned string is allocated using new[]

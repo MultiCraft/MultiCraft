@@ -167,7 +167,7 @@ int ModApiUtil::l_write_json(lua_State *L)
 
 	std::string out;
 	if (styled) {
-		out = root.toStyledString();
+		out = fastWriteJson(root, "\t") + '\n';
 	} else {
 		out = fastWriteJson(root);
 	}
