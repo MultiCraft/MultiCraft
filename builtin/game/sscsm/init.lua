@@ -132,7 +132,6 @@ core.register_on_mods_loaded(recalc_csm_order)
 -- Handle players joining
 local has_sscsms = {}
 local sscsms_sent = {}
-local supports_zstd = {}
 local v2_mod_channels = {}
 local v2_chunk_size = 65530
 core.register_on_modchannel_message(function(channel_name, sender, message)
@@ -143,13 +142,7 @@ core.register_on_modchannel_message(function(channel_name, sender, message)
 		return
 	end
 
-	local method
-	if message == "0" then
-		method = "deflate"
-	elseif message == "1" then
-		method = "zstd"
-		supports_zstd[sender] = true
-	else
+	if message ~= "1" then
 		-- Unsupported protocol version
 		return
 	end
@@ -164,7 +157,7 @@ core.register_on_modchannel_message(function(channel_name, sender, message)
 		end
 	end
 
-	local compressed = core.encode_base64(core.compress(table.concat(blob, "\0"), method))
+	local compressed = core.encode_base64(core.compress(table.concat(blob, "\0"), "zstd"))
 
 	sscsms_sent[sender] = true
 	core.log("info", "[SSCSM] Sending CSMs on request for " .. sender ..
@@ -193,7 +186,6 @@ core.register_on_leaveplayer(function(player)
 	local name = player:get_player_name()
 	has_sscsms[name] = nil
 	sscsms_sent[name] = nil
-	supports_zstd[name] = nil
 
 	-- Leave the v2 mod channel
 	if v2_mod_channels[name] then
@@ -267,12 +259,11 @@ function sscsm.com_send(pname, channel, msg)
 	-- Compress long messages
 	if #msg > 512 then
 		-- Chat messages can't contain binary data so base64 is used
-		local method = supports_zstd[pname] and "zstd" or "deflate"
-		local compressed_msg = minetest.encode_base64(minetest.compress(msg, method))
+		local compressed_msg = minetest.encode_base64(minetest.compress(msg, "zstd"))
 
 		-- Only use the compressed message if it's shorter
 		if #msg > #compressed_msg + 1 then
-			msg = (supports_zstd[pname] and "\004" or "\003") .. compressed_msg
+			msg = "\004" .. compressed_msg
 		end
 	end
 
