@@ -824,7 +824,7 @@ void MinimapMapblock::getMinimapNodes(VoxelManipulator *vmanip,
 
 		for (s16 y = MAP_BLOCKSIZE -1; y >= 0; y--) {
 			v3s16 p(x, y, z);
-			MapNode n = vmanip->getNodeNoEx(pos + p);
+			MapNode n = vmanip->getNodeRefUnsafeCheckFlags(pos + p);
 
 			const ContentFeatures &f = ndef->get(n);
 			if (!surface_found && f.drawtype != NDT_AIRLIKE) {

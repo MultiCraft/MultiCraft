@@ -57,6 +57,8 @@ struct MeshMakeData
 	Client *m_client;
 	const NodeDefManager *m_nodedef;
 	MeshGenSettings m_settings;
+	// What the smooth lighting reads of each node of the voxel area, 0 for not yet
+	std::vector<u32> m_light_words;
 
 	MeshMakeData(Client *client);
 
@@ -102,7 +104,9 @@ struct MapBlockMeshBuffer : public scene::SMeshBuffer
 {
 	// With shaders the mesh thread moves the vertices to 28 bytes, so the driver only copies them;
 	// normals, colours and coordinates are not read from them after that
-	void pack();
+	//! Straight from the collector's vectors, offset moves the positions
+	void pack(const std::vector<video::S3DVertex> &vertices, const std::vector<u16> &indices,
+		const v3f &offset);
 
 	video::E_VERTEX_TYPE getVertexType() const override;
 	const void *getVertices() const override;

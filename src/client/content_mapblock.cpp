@@ -262,11 +262,20 @@ void MapblockMeshGenerator::drawCuboid(const aabb3f &box,
 	}
 
 	if (data->m_smooth_lighting) {
+		u16 last_light = 0;
 		for (int j = 0; j < 24; ++j) {
+			// The faces left out need no colour
+			if (mask & (1 << (j / 4)))
+				continue;
 			video::S3DVertex &vertex = vertices[j];
-			vertex.Color = encode_light(
-				lights[light_indices[j]].getPair(MYMAX(0.0f, vertex.Normal.Y)),
-				f->light_source);
+			const u16 vertex_light = lights[light_indices[j]].getPair(MYMAX(0.0f, vertex.Normal.Y));
+			// Corners of one face and light share the colour
+			if (j % 4 && vertex_light == last_light) {
+				vertex.Color = vertices[j - 1].Color;
+				continue;
+			}
+			last_light = vertex_light;
+			vertex.Color = encode_light(vertex_light, f->light_source);
 			if (!f->light_source)
 				applyFacesShading(vertex.Color, vertex.Normal);
 		}
@@ -1561,12 +1570,19 @@ void MapblockMeshGenerator::drawNode()
 */
 void MapblockMeshGenerator::generate()
 {
+	// Most nodes are of the content of the one before, often one that drawNode() skips
+	content_t skipped = CONTENT_AIR;
 	for (p.Z = 0; p.Z < MAP_BLOCKSIZE; p.Z++)
 	for (p.Y = 0; p.Y < MAP_BLOCKSIZE; p.Y++)
 	for (p.X = 0; p.X < MAP_BLOCKSIZE; p.X++) {
-		n = data->m_vmanip.getNodeNoEx(blockpos_nodes + p);
+		n = data->m_vmanip.getNodeRefUnsafeCheckFlags(blockpos_nodes + p);
+		if (n.getContent() == skipped)
+			continue;
 		f = &nodedef->get(n);
-		drawNode();
+		if (f->drawtype == NDT_NORMAL || f->drawtype == NDT_AIRLIKE || f->drawtype == NDT_LIQUID)
+			skipped = n.getContent();
+		else
+			drawNode();
 	}
 }
 

@@ -29,7 +29,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "util/directiontables.h"
 #include "client/meshgen/collector.h"
 #include "client/renderingengine.h"
-#include <array>
+#include <algorithm>
 
 /*
 	MeshMakeData
@@ -183,15 +183,42 @@ u16 getFaceLight(MapNode n, MapNode n2, const v3s16 &face_dir,
 	return day | (night << 8);
 }
 
+// What the smooth lighting reads of a node, in one word: these flags, the light source in bits 8-15
+// and the decoded light of day and night in bits 16-23 and 24-31
+enum : u32 {
+	NODE_LIGHT_PASSES = 1, // an ignored node too
+	NODE_LIGHT_IGNORED = 2,
+	NODE_LIGHT_LIT = 4,
+	NODE_LIGHT_SUN = 8,
+	NODE_LIGHT_READ = 16, // a word is never 0
+};
+
+static u32 getNodeLightWord(MeshMakeData *data, s32 i)
+{
+	const VoxelManipulator &vmanip = data->m_vmanip;
+	const MapNode n = vmanip.m_data[i];
+	if ((vmanip.m_flags[i] & VOXELFLAG_NO_DATA) || n.getContent() == CONTENT_IGNORE)
+		return NODE_LIGHT_READ | NODE_LIGHT_IGNORED | NODE_LIGHT_PASSES;
+	const ContentFeatures &f = data->m_nodedef->get(n);
+	u32 word = NODE_LIGHT_READ | (f.light_propagates ? NODE_LIGHT_PASSES : 0) |
+		(u32)f.light_source << 8;
+	// Check f.solidness because fast-style leaves look better this way
+	if (f.param_type == CPT_LIGHT && f.solidness != 2) {
+		const u8 light_level_day = n.getLightNoChecks(LIGHTBANK_DAY, &f);
+		const u8 light_level_night = n.getLightNoChecks(LIGHTBANK_NIGHT, &f);
+		word |= NODE_LIGHT_LIT | (light_level_day == LIGHT_SUN ? NODE_LIGHT_SUN : 0) |
+			(u32)decode_light(light_level_day) << 16 | (u32)decode_light(light_level_night) << 24;
+	}
+	return word;
+}
+
 /*
-	Calculate smooth lighting at the XYZ- corner of p.
+	Calculate smooth lighting at the corner of 8 nodes, given by their words in the order of
+	getSmoothLightTransparent's directions.
 	Both light banks
 */
-static u16 getSmoothLightCombined(const v3s16 &p,
-	const std::array<v3s16,8> &dirs, MeshMakeData *data)
+static u16 getSmoothLightCombined(const u32 (&words)[8], MeshMakeData *data)
 {
-	const NodeDefManager *ndef = data->m_nodedef;
-
 	u16 ambient_occlusion = 0;
 	u16 light_count = 0;
 	u8 light_source_max = 0;
@@ -204,25 +231,22 @@ static u16 getSmoothLightCombined(const v3s16 &p,
 			ambient_occlusion++;
 			return false;
 		}
-		MapNode n = data->m_vmanip.getNodeNoExNoEmerge(p + dirs[i]);
-		if (n.getContent() == CONTENT_IGNORE)
+		const u32 word = words[i];
+		if (word & NODE_LIGHT_IGNORED)
 			return true;
-		const ContentFeatures &f = ndef->get(n);
-		if (f.light_source > light_source_max)
-			light_source_max = f.light_source;
-		// Check f.solidness because fast-style leaves look better this way
-		if (f.param_type == CPT_LIGHT && f.solidness != 2) {
-			u8 light_level_day = n.getLightNoChecks(LIGHTBANK_DAY, &f);
-			u8 light_level_night = n.getLightNoChecks(LIGHTBANK_NIGHT, &f);
-			if (light_level_day == LIGHT_SUN)
+		const u8 light_source = word >> 8 & 0xff;
+		if (light_source > light_source_max)
+			light_source_max = light_source;
+		if (word & NODE_LIGHT_LIT) {
+			if (word & NODE_LIGHT_SUN)
 				direct_sunlight = true;
-			light_day += decode_light(light_level_day);
-			light_night += decode_light(light_level_night);
+			light_day += word >> 16 & 0xff;
+			light_night += word >> 24;
 			light_count++;
 		} else {
 			ambient_occlusion++;
 		}
-		return f.light_propagates;
+		return word & NODE_LIGHT_PASSES;
 	};
 
 	bool obstructed[4] = { true, true, true, true };
@@ -300,20 +324,31 @@ u16 getSmoothLightSolid(const v3s16 &p, const v3s16 &face_dir, const v3s16 &corn
 */
 u16 getSmoothLightTransparent(const v3s16 &p, const v3s16 &corner, MeshMakeData *data)
 {
-	const std::array<v3s16,8> dirs = {{
+	// The 8 nodes are in the voxel area when two opposite ones are, as for every caller
+	const VoxelArea &area = data->m_vmanip.m_area;
+	assert(area.contains(p) && area.contains(p + corner));
+	const s32 index = area.index(p);
+	const s32 x = corner.X;
+	const s32 y = corner.Y * area.getExtent().X;
+	const s32 z = corner.Z * area.getExtent().X * area.getExtent().Y;
+	const s32 offsets[8] = {
 		// Always shine light
-		v3s16(0,0,0),
-		v3s16(corner.X,0,0),
-		v3s16(0,corner.Y,0),
-		v3s16(0,0,corner.Z),
-
+		0, x, y, z,
 		// Can be obstructed
-		v3s16(corner.X,corner.Y,0),
-		v3s16(corner.X,0,corner.Z),
-		v3s16(0,corner.Y,corner.Z),
-		v3s16(corner.X,corner.Y,corner.Z)
-	}};
-	return getSmoothLightCombined(p, dirs, data);
+		x + y, x + z, y + z, x + y + z
+	};
+	// A node's word is worked out once for the mesh: its corners share the nodes
+	std::vector<u32> &cache = data->m_light_words;
+	if (cache.empty())
+		cache.resize(area.getVolume());
+	u32 words[8];
+	for (int i = 0; i < 8; i++) {
+		u32 &word = cache[index + offsets[i]];
+		if (!word)
+			word = getNodeLightWord(data, index + offsets[i]);
+		words[i] = word;
+	}
+	return getSmoothLightCombined(words, data);
 }
 
 void get_sunlight_color(video::SColorf *sunlight, u32 daynight_ratio){
@@ -391,9 +426,9 @@ static const v3s16 vertex_dirs_table[] = {
 };
 
 /*
-	vertex_dirs: v3s16[4]
+	Returns v3s16[4]
 */
-static void getNodeVertexDirs(const v3s16 &dir, v3s16 *vertex_dirs)
+static const v3s16 *getNodeVertexDirs(const v3s16 &dir)
 {
 	/*
 		If looked from outside the node towards the face, the corners are:
@@ -409,18 +444,7 @@ static void getNodeVertexDirs(const v3s16 &dir, v3s16 *vertex_dirs)
 
 	// Convert direction to single integer for table lookup
 	u8 idx = (dir.X + 2 * dir.Y + 3 * dir.Z) & 7;
-	idx = (idx - 1) * 4;
-
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic push
-#if __GNUC__ > 7
-#pragma GCC diagnostic ignored "-Wclass-memaccess"
-#endif
-#endif
-	memcpy(vertex_dirs, &vertex_dirs_table[idx], 4 * sizeof(v3s16));
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic pop
-#endif
+	return &vertex_dirs_table[(idx - 1) * 4];
 }
 
 static void getNodeTextureCoords(v3f base, const v3f &scale, const v3s16 &dir, float *u, float *v)
@@ -448,20 +472,9 @@ static void getNodeTextureCoords(v3f base, const v3f &scale, const v3s16 &dir, f
 	}
 }
 
-struct FastFace
-{
-	TileSpec tile;
-	video::S3DVertex vertices[4]; // Precalculated vertices
-	/*!
-	 * The face is divided into two triangles. If this is true,
-	 * vertices 0 and 2 are connected, othervise vertices 1 and 3
-	 * are connected.
-	 */
-	bool vertex_0_2_connected;
-};
-
+// Straight into the collector, in the order of the faces
 static void makeFastFace(const TileSpec &tile, u16 li0, u16 li1, u16 li2, u16 li3,
-	const v3f &tp, const v3f &p, const v3s16 &dir, const v3f &scale, std::vector<FastFace> &dest)
+	const v3f &tp, const v3f &p, const v3s16 &dir, const v3f &scale, MeshCollector &collector)
 {
 	// Position is at the center of the cube.
 	v3f pos = p * BS;
@@ -473,7 +486,7 @@ static void makeFastFace(const TileSpec &tile, u16 li0, u16 li1, u16 li2, u16 li
 
 	v3f vertex_pos[4];
 	v3s16 vertex_dirs[4];
-	getNodeVertexDirs(dir, vertex_dirs);
+	std::copy_n(getNodeVertexDirs(dir), 4, vertex_dirs);
 	if (tile.world_aligned)
 		getNodeTextureCoords(tp, scale, dir, &x0, &y0);
 
@@ -628,16 +641,17 @@ static void makeFastFace(const TileSpec &tile, u16 li0, u16 li1, u16 li2, u16 li
 		core::vector2d<f32>(x0, y0),
 		core::vector2d<f32>(x0 + w * abs_scale, y0) };
 
-	// equivalent to dest.push_back(FastFace()) but faster
-	dest.emplace_back();
-	FastFace& face = *dest.rbegin();
-
+	video::S3DVertex vertices[4];
+	video::SColor c;
 	for (u8 i = 0; i < 4; i++) {
-		video::SColor c = encode_light(li[i], tile.emissive_light);
-		if (!tile.emissive_light)
-			applyFacesShading(c, normal);
+		// Corners of one light, as on most faces, share the colour
+		if (i == 0 || li[i] != li[i - 1]) {
+			c = encode_light(li[i], tile.emissive_light);
+			if (!tile.emissive_light)
+				applyFacesShading(c, normal);
+		}
 
-		face.vertices[i] = video::S3DVertex(vertex_pos[i], normal, c, f[i]);
+		vertices[i] = video::S3DVertex(vertex_pos[i], normal, c, f[i]);
 	}
 
 	/*
@@ -645,8 +659,9 @@ static void makeFastFace(const TileSpec &tile, u16 li0, u16 li1, u16 li2, u16 li
 		brightness of vertices 1 and 3 differ less than
 		the brightness of vertices 0 and 2.
 		*/
-	face.vertex_0_2_connected = vertex_0_2_connected;
-	face.tile = tile;
+	static const u16 indices[] = {0, 1, 2, 2, 3, 0};
+	static const u16 indices_alternate[] = {0, 1, 3, 2, 3, 1};
+	collector.append(tile, vertices, 4, vertex_0_2_connected ? indices : indices_alternate, 6);
 }
 
 /*
@@ -859,8 +874,7 @@ static void getTileInfo(
 		lights[0] = lights[1] = lights[2] = lights[3] =
 				getFaceLight(n0, n1, face_dir, ndef);
 	} else {
-		v3s16 vertex_dirs[4];
-		getNodeVertexDirs(face_dir_corrected, vertex_dirs);
+		const v3s16 *vertex_dirs = getNodeVertexDirs(face_dir_corrected);
 
 		v3s16 light_p = blockpos_nodes + p_corrected;
 		for (u16 i = 0; i < 4; i++)
@@ -879,7 +893,7 @@ static void updateFastFaceRow(
 		v3s16 translate_dir,
 		const v3f &&translate_dir_f,
 		const v3s16 &&face_dir,
-		std::vector<FastFace> &dest)
+		MeshCollector &dest)
 {
 	const bool waving_liquids = data->m_settings.waving_liquids;
 	const bool force_not_tiling = data->m_settings.force_not_tiling;
@@ -893,6 +907,15 @@ static void updateFastFaceRow(
 	const s32 row_step = area.index(start_nodes + translate_dir) - index;
 	const s32 face_step = area.index(start_nodes + face_dir) - index;
 
+	// Nodes of one content make no face, and most rows have one content on both sides
+	const MapNode *node = &data->m_vmanip.m_data[index];
+	u16 contents_differ = 0;
+	for (s32 j = 0; j < MAP_BLOCKSIZE; j++)
+		contents_differ |= node[j * row_step].getContent() ^
+			node[j * row_step + face_step].getContent();
+	if (!contents_differ)
+		return;
+
 	u16 continuous_tiles_count = 1;
 
 	bool makes_face = false;
@@ -900,15 +923,16 @@ static void updateFastFaceRow(
 	v3s16 face_dir_corrected;
 	u16 lights[4] = {0, 0, 0, 0};
 	u8 waving = 0;
-	TileSpec tile;
+	// The tile and the next one swap places rather than copy
+	TileSpec tiles[2];
+	TileSpec *tile = &tiles[0];
+	TileSpec *next_tile = &tiles[1];
 
 	// Get info of first tile
 	getTileInfo(data, p, face_dir,
 			makes_face, p_corrected, face_dir_corrected,
-			lights, waving, tile, index, face_step);
+			lights, waving, *tile, index, face_step);
 
-	// Unroll this variable which has a significant build cost
-	TileSpec next_tile;
 	for (u16 j = 0; j < MAP_BLOCKSIZE; j++) {
 		// If tiling can be done, this is set to false in the next step
 		bool next_is_different = true;
@@ -928,7 +952,7 @@ static void updateFastFaceRow(
 					next_makes_face, next_p_corrected,
 					next_face_dir_corrected, next_lights,
 					waving,
-					next_tile, index, face_step);
+					*next_tile, index, face_step);
 
 			if (!force_not_tiling
 					&& next_makes_face == makes_face
@@ -937,7 +961,7 @@ static void updateFastFaceRow(
 					&& memcmp(next_lights, lights, sizeof(lights)) == 0
 					// Don't apply fast faces to waving water.
 					&& (waving != 3 || !waving_liquids)
-					&& next_tile.isTileable(tile)) {
+					&& next_tile->isTileable(*tile)) {
 				next_is_different = false;
 				continuous_tiles_count++;
 			}
@@ -961,7 +985,7 @@ static void updateFastFaceRow(
 				if (translate_dir.Z != 0)
 					scale.Z = continuous_tiles_count;
 
-				makeFastFace(tile, lights[0], lights[1], lights[2], lights[3],
+				makeFastFace(*tile, lights[0], lights[1], lights[2], lights[3],
 						pf, sp, face_dir_corrected, scale, dest);
 				g_profiler->avg("Meshgen: Tiles per face [#]", continuous_tiles_count);
 			}
@@ -974,12 +998,12 @@ static void updateFastFaceRow(
 		face_dir_corrected = next_face_dir_corrected;
 		memcpy(lights, next_lights, sizeof(lights));
 		if (next_is_different)
-			tile = std::move(next_tile); // faster than copy
+			std::swap(tile, next_tile);
 	}
 }
 
 static void updateAllFastFaceRows(MeshMakeData *data,
-		std::vector<FastFace> &dest, bool plain)
+		MeshCollector &dest, bool plain)
 {
 	// Within a block of one content no two nodes differ, only its trailing edges can have faces
 	const s16 first = plain ? MAP_BLOCKSIZE - 1 : 0;
@@ -1025,10 +1049,25 @@ static void updateAllFastFaceRows(MeshMakeData *data,
 	MapBlockMesh
 */
 
-void MapBlockMeshBuffer::pack()
+void MapBlockMeshBuffer::pack(const std::vector<video::S3DVertex> &vertices,
+	const std::vector<u16> &indices, const v3f &offset)
 {
-	m_packed.assign(Vertices.const_pointer(), Vertices.const_pointer() + Vertices.size());
-	Vertices.clear();
+	const size_t n = vertices.size();
+	m_packed.resize(n);
+	video::S3DVertexPacked *to = m_packed.data();
+	for (size_t i = 0; i < n; i++) {
+		video::S3DVertex v = vertices[i];
+		v.Pos += offset;
+		to[i] = v;
+	}
+	if (n > 0) {
+		BoundingBox.reset(to[0].Pos);
+		for (size_t i = 1; i < n; i++)
+			BoundingBox.addInternalPoint(to[i].Pos);
+	}
+	Indices.set_used(indices.size());
+	memcpy(Indices.pointer(), indices.data(), indices.size() * sizeof(u16));
+	setDirty();
 }
 
 video::E_VERTEX_TYPE MapBlockMeshBuffer::getVertexType() const
@@ -1117,8 +1156,7 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 	// 24-155ms for MAP_BLOCKSIZE=32  (NOTE: probably outdated)
 	//TimeTaker timer1("MapBlockMesh()");
 
-	std::vector<FastFace> fastfaces_new;
-	fastfaces_new.reserve(512);
+	MeshCollector collector;
 
 	/*
 		We are including the faces of the trailing edges of the block.
@@ -1130,29 +1168,9 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 	{
 		// 4-23ms for MAP_BLOCKSIZE=16  (NOTE: probably outdated)
 		//TimeTaker timer2("updateAllFastFaceRows()");
-		updateAllFastFaceRows(data, fastfaces_new, plain);
+		updateAllFastFaceRows(data, collector, plain);
 	}
 	// End of slow part
-
-	/*
-		Convert FastFaces to MeshCollector
-	*/
-
-	MeshCollector collector;
-
-	{
-		// avg 0ms (100ms spikes when loading textures the first time)
-		// (NOTE: probably outdated)
-		//TimeTaker timer2("MeshCollector building");
-
-		for (const FastFace &f : fastfaces_new) {
-			static const u16 indices[] = {0, 1, 2, 2, 3, 0};
-			static const u16 indices_alternate[] = {0, 1, 3, 2, 3, 1};
-			const u16 *indices_p =
-				f.vertex_0_2_connected ? indices : indices_alternate;
-			collector.append(f.tile, f.vertices, 4, indices_p, 6);
-		}
-	}
 
 	/*
 		Add special graphics:
@@ -1237,15 +1255,11 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 			// the same camera offset shares one world transform.
 			const v3f bake = intToFloat(data->m_blockpos * MAP_BLOCKSIZE
 					- camera_offset, BS);
-			for (video::S3DVertex &v : p.vertices)
-				v.Pos += bake;
 
 			MapBlockMeshBuffer *buf = new MapBlockMeshBuffer();
 			buf->Material = material;
 			buf->setReleasable(true);
-			buf->append(&p.vertices[0], p.vertices.size(),
-				&p.indices[0], p.indices.size());
-			buf->pack();
+			buf->pack(p.vertices, p.indices, bake);
 			mesh->addMeshBuffer(buf);
 			buf->drop();
 			m_material_animated[layer].push_back(p.layer.material_flags &
@@ -1350,7 +1364,7 @@ video::SColor encode_light(u16 light, u8 emissive_light)
 	u32 day = (light & 0xff);
 	u32 night = (light >> 8);
 	// Add emissive light
-	night += emissive_light * 2.5f;
+	night += emissive_light * 5 / 2;
 	if (night > 255)
 		night = 255;
 	// Since we don't know if the day light is sunlight or
@@ -1368,6 +1382,6 @@ video::SColor encode_light(u16 light, u8 emissive_light)
 	else
 		r = 0;
 	// Average light:
-	float b = (day + night) / 2;
+	u32 b = (day + night) / 2;
 	return video::SColor(r, b, b, b);
 }
