@@ -19,7 +19,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #pragma once
 
+#include <memory>
+#include <mutex>
 #include <set>
+#include <vector>
 #include "irr_v3d.h"
 #include "mapnode.h"
 #include "exceptions.h"
@@ -88,6 +91,7 @@ public:
 
 	void reallocate()
 	{
+		unpack();
 		delete[] data;
 		data = new MapNode[nodecount];
 		for (u32 i = 0; i < nodecount; i++)
@@ -96,9 +100,14 @@ public:
 		raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_REALLOCATE);
 	}
 
-	MapNode* getData()
+	//! Copies a box of the nodes from this position of the block, also off the thread of the map
+	void copyArea(VoxelManipulator &dst, v3s16 from_pos, v3s16 to_pos, v3s16 size) const;
+
+	//! Packs the nodes if none was written since the last call
+	void packIdle()
 	{
-		return data;
+		if (m_pack_in && !--m_pack_in)
+			pack();
 	}
 
 	////
@@ -145,7 +154,7 @@ public:
 
 	inline bool isDummy() const
 	{
-		return !data;
+		return !data && !m_numbers;
 	}
 
 	inline void unDummify()
@@ -245,7 +254,7 @@ public:
 
 	inline bool isValidPosition(s16 x, s16 y, s16 z)
 	{
-		return data
+		return !isDummy()
 			&& x >= 0 && x < MAP_BLOCKSIZE
 			&& y >= 0 && y < MAP_BLOCKSIZE
 			&& z >= 0 && z < MAP_BLOCKSIZE;
@@ -263,7 +272,7 @@ public:
 		if (!*valid_position)
 			return {CONTENT_IGNORE};
 
-		return data[z * zstride + y * ystride + x];
+		return node(z * zstride + y * ystride + x);
 	}
 
 	inline MapNode getNode(v3s16 p, bool *valid_position)
@@ -282,7 +291,7 @@ public:
 		if (!isValidPosition(x, y, z))
 			throw InvalidPositionException();
 
-		data[z * zstride + y * ystride + x] = n;
+		write(z * zstride + y * ystride + x, n);
 		raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE);
 	}
 
@@ -297,11 +306,11 @@ public:
 
 	inline MapNode getNodeNoCheck(s16 x, s16 y, s16 z, bool *valid_position)
 	{
-		*valid_position = data != nullptr;
+		*valid_position = !isDummy();
 		if (!*valid_position)
 			return {CONTENT_IGNORE};
 
-		return data[z * zstride + y * ystride + x];
+		return node(z * zstride + y * ystride + x);
 	}
 
 	inline MapNode getNodeNoCheck(v3s16 p, bool *valid_position)
@@ -315,22 +324,22 @@ public:
 	//// Caller must ensure that this is not a dummy block (by calling isDummy())
 	////
 
-	inline const MapNode &getNodeUnsafe(s16 x, s16 y, s16 z)
+	inline MapNode getNodeUnsafe(s16 x, s16 y, s16 z)
 	{
-		return data[z * zstride + y * ystride + x];
+		return node(z * zstride + y * ystride + x);
 	}
 
-	inline const MapNode &getNodeUnsafe(v3s16 &p)
+	inline MapNode getNodeUnsafe(v3s16 &p)
 	{
 		return getNodeUnsafe(p.X, p.Y, p.Z);
 	}
 
 	inline void setNodeNoCheck(s16 x, s16 y, s16 z, MapNode & n)
 	{
-		if (!data)
+		if (isDummy())
 			throw InvalidPositionException();
 
-		data[z * zstride + y * ystride + x] = n;
+		write(z * zstride + y * ystride + x, n);
 		raiseModified(MOD_STATE_WRITE_NEEDED, MOD_REASON_SET_NODE_NO_CHECK);
 	}
 
@@ -476,22 +485,27 @@ private:
 
 	void deSerialize_pre22(std::istream &is, u8 version, bool disk);
 
-	/*
-		Used only internally, because changes can't be tracked
-	*/
-
-	inline MapNode &getNodeRef(s16 x, s16 y, s16 z)
+	inline MapNode node(u32 i) const
 	{
-		if (!isValidPosition(x, y, z))
-			throw InvalidPositionException();
-
-		return data[z * zstride + y * ystride + x];
+		return data ? data[i] : m_palette[m_numbers[i]];
 	}
 
-	inline MapNode &getNodeRef(v3s16 &p)
+	void write(u32 i, const MapNode &n)
 	{
-		return getNodeRef(p.X, p.Y, p.Z);
+		unpack();
+		data[i] = n;
 	}
+
+	//! Leaves the nodes as they are if more than 256 of them are distinct
+	void pack();
+	//! Before any write
+	void unpack()
+	{
+		m_pack_in = 2;
+		if (m_numbers)
+			unpackNodes();
+	}
+	void unpackNodes();
 
 public:
 	/*
@@ -546,10 +560,17 @@ private:
 	IGameDef *m_gamedef;
 
 	/*
-		If NULL, block is a dummy block.
+		If NULL, block is a dummy block, or its nodes are packed in m_numbers and m_palette.
 		Dummy blocks are used for caching not-found-on-disk blocks.
 	*/
 	MapNode *data = nullptr;
+	//! Set while the nodes are packed: the place of each node in m_palette
+	std::unique_ptr<u8[]> m_numbers;
+	std::vector<MapNode> m_palette;
+	//! Steps of the map timer until the nodes are packed
+	u8 m_pack_in = 2;
+	//! Held where the nodes change their form and where another thread than the map's reads them
+	mutable std::mutex m_pack_mutex;
 
 	/*
 		- On the server, this is used for telling whether the

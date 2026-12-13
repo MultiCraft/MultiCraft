@@ -78,24 +78,21 @@ void MeshMakeData::neighborArea(const v3s16 &block_offset, v3s16 &from, v3s16 &s
 	layer(block_offset.Z, 1, from.Z, size.Z);
 }
 
-void MeshMakeData::fillBlockData(const v3s16 &block_offset, MapNode *data)
+void MeshMakeData::fillBlockData(const v3s16 &block_offset, const MapBlock *block)
 {
-	v3s16 data_size(MAP_BLOCKSIZE, MAP_BLOCKSIZE, MAP_BLOCKSIZE);
-	VoxelArea data_area(v3s16(0,0,0), data_size - v3s16(1,1,1));
-
 	v3s16 from_pos, size;
 	neighborArea(block_offset, from_pos, size);
 
 	v3s16 bp = m_blockpos + block_offset;
 	v3s16 blockpos_nodes = bp * MAP_BLOCKSIZE;
-	m_vmanip.copyFrom(data, data_area, from_pos, blockpos_nodes + from_pos, size);
+	block->copyArea(m_vmanip, from_pos, blockpos_nodes + from_pos, size);
 }
 
 void MeshMakeData::fill(MapBlock *block)
 {
 	fillBlockDataBegin(block->getPos());
 
-	fillBlockData(v3s16(0,0,0), block->getData());
+	fillBlockData(v3s16(0,0,0), block);
 
 	// Get map for reading neighbor blocks
 	Map *map = block->getParent();
@@ -104,7 +101,7 @@ void MeshMakeData::fill(MapBlock *block)
 		v3s16 bp = m_blockpos + dir;
 		MapBlock *b = map->getBlockNoCreateNoEx(bp);
 		if(b)
-			fillBlockData(dir, b->getData());
+			fillBlockData(dir, b);
 	}
 }
 

@@ -360,6 +360,7 @@ void Map::timerUpdate(float dtime, float unload_timeout, s32 max_loaded_blocks,
 
 			for (MapBlock *block : blocks) {
 				block->incrementUsageTimer(dtime);
+				block->packIdle();
 
 				if (block->refGet() == 0
 						&& block->getUsageTimer() > unload_timeout) {
@@ -399,6 +400,7 @@ void Map::timerUpdate(float dtime, float unload_timeout, s32 max_loaded_blocks,
 
 			for (MapBlock *block : blocks) {
 				block->incrementUsageTimer(dtime);
+				block->packIdle();
 				mapblock_queue.push(TimeOrderedMapBlock(sector, block));
 			}
 		}

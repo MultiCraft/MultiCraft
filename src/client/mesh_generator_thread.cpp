@@ -61,7 +61,6 @@ MeshUpdateQueue::~MeshUpdateQueue()
 // Of the nodes of the block that each neighbour's mesh reads
 static void hashMeshSides(MapBlock *block)
 {
-	const MapNode *nodes = block->getData();
 	for (s16 bz = -1; bz <= 1; bz++)
 	for (s16 by = -1; by <= 1; by++)
 	for (s16 bx = -1; bx <= 1; bx++) {
@@ -73,7 +72,7 @@ static void hashMeshSides(MapBlock *block)
 		for (s16 z = from.Z; z < from.Z + size.Z; z++)
 		for (s16 y = from.Y; y < from.Y + size.Y; y++)
 		for (s16 x = from.X; x < from.X + size.X; x++) {
-			const MapNode &n = nodes[z * MAP_BLOCKSIZE * MAP_BLOCKSIZE + y * MAP_BLOCKSIZE + x];
+			const MapNode n = block->getNodeUnsafe(x, y, z);
 			hash = (hash ^ ((u32)n.param0 | (u32)n.param1 << 16 | (u32)n.param2 << 24)) *
 					1099511628211ULL;
 		}
@@ -206,7 +205,7 @@ void MeshUpdateQueue::fillDataFromMapBlocks(QueuedMeshUpdate *q)
 
 	for (MapBlock *block : q->map_blocks)
 		if (block)
-			data->fillBlockData(block->getPos() - q->p, block->getData());
+			data->fillBlockData(block->getPos() - q->p, block);
 
 	data->setCrack(q->crack_level, q->crack_pos);
 	data->setSmoothLighting(m_cache_smooth_lighting);

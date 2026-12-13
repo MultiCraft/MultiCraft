@@ -66,7 +66,7 @@ struct MeshMakeData
 		Copy block data manually (to allow optimizations by the caller)
 	*/
 	void fillBlockDataBegin(const v3s16 &blockpos);
-	void fillBlockData(const v3s16 &block_offset, MapNode *data);
+	void fillBlockData(const v3s16 &block_offset, const MapBlock *block);
 
 	// The part of a block at this offset that the generator reads
 	static void neighborArea(const v3s16 &block_offset, v3s16 &from, v3s16 &size);

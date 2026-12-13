@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "mapblock.h"
 
+#include <array>
 #include <sstream>
 #include "map.h"
 #include "light.h"
@@ -102,14 +103,14 @@ MapNode MapBlock::getNodeParent(v3s16 p, bool *is_valid_position)
 	if (!isValidPosition(p))
 		return m_parent->getNode(getPosRelative() + p, is_valid_position);
 
-	if (!data) {
+	if (isDummy()) {
 		if (is_valid_position)
 			*is_valid_position = false;
 		return {CONTENT_IGNORE};
 	}
 	if (is_valid_position)
 		*is_valid_position = true;
-	return data[p.Z * zstride + p.Y * ystride + p.X];
+	return getNodeUnsafe(p);
 }
 
 std::string MapBlock::getModifiedReasonString()
@@ -134,14 +135,79 @@ std::string MapBlock::getModifiedReasonString()
 }
 
 
+void MapBlock::pack()
+{
+	if (!data)
+		return;
+	const auto value = [](const MapNode &n) {
+		return (u32)n.param0 | (u32)n.param1 << 16 | (u32)n.param2 << 24;
+	};
+	// By the top bits of a multiplied node, the number of its palette entry plus 1
+	std::array<u16, 1024> slots = {};
+	std::array<MapNode, 256> palette;
+	u32 count = 0;
+	std::unique_ptr<u8[]> numbers(new u8[nodecount]);
+	u32 last = ~value(data[0]);
+	u8 number = 0;
+	for (u32 i = 0; i < nodecount; i++) {
+		const u32 v = value(data[i]);
+		if (v != last) {
+			u32 slot = v * 2654435761u >> 22;
+			while (slots[slot] && value(palette[slots[slot] - 1]) != v)
+				slot = (slot + 1) % slots.size();
+			if (!slots[slot]) {
+				if (count == palette.size())
+					return;
+				palette[count++] = data[i];
+				slots[slot] = count;
+			}
+			number = slots[slot] - 1;
+			last = v;
+		}
+		numbers[i] = number;
+	}
+	MutexAutoLock lock(m_pack_mutex);
+	m_palette.assign(palette.begin(), palette.begin() + count);
+	m_numbers = std::move(numbers);
+	delete[] data;
+	data = nullptr;
+}
+
+void MapBlock::unpackNodes()
+{
+	MapNode *nodes = new MapNode[nodecount];
+	for (u32 i = 0; i < nodecount; i++)
+		nodes[i] = m_palette[m_numbers[i]];
+	MutexAutoLock lock(m_pack_mutex);
+	data = nodes;
+	m_numbers.reset();
+	std::vector<MapNode>().swap(m_palette);
+}
+
+void MapBlock::copyArea(VoxelManipulator &dst, v3s16 from_pos, v3s16 to_pos, v3s16 size) const
+{
+	MutexAutoLock lock(m_pack_mutex);
+	if (data) {
+		const v3s16 last(MAP_BLOCKSIZE - 1, MAP_BLOCKSIZE - 1, MAP_BLOCKSIZE - 1);
+		dst.copyFrom(data, VoxelArea(v3s16(0, 0, 0), last), from_pos, to_pos, size);
+		return;
+	}
+	const MapNode *const palette = m_palette.data();
+	for (s16 z = 0; z < size.Z; z++)
+	for (s16 y = 0; y < size.Y; y++) {
+		const u8 *from = &m_numbers[(from_pos.Z + z) * zstride + (from_pos.Y + y) * ystride +
+				from_pos.X];
+		const s32 to = dst.m_area.index(to_pos.X, to_pos.Y + y, to_pos.Z + z);
+		for (s16 x = 0; x < size.X; x++)
+			dst.m_data[to + x] = palette[from[x]];
+		memset(&dst.m_flags[to], 0, size.X);
+	}
+}
+
 void MapBlock::copyTo(VoxelManipulator &dst)
 {
-	v3s16 data_size(MAP_BLOCKSIZE, MAP_BLOCKSIZE, MAP_BLOCKSIZE);
-	VoxelArea data_area(v3s16(0,0,0), data_size - v3s16(1,1,1));
-
-	// Copy from data to VoxelManipulator
-	dst.copyFrom(data, data_area, v3s16(0,0,0),
-			getPosRelative(), data_size);
+	copyArea(dst, v3s16(0, 0, 0), getPosRelative(),
+			v3s16(MAP_BLOCKSIZE, MAP_BLOCKSIZE, MAP_BLOCKSIZE));
 }
 
 void MapBlock::copyFrom(VoxelManipulator &dst)
@@ -150,6 +216,7 @@ void MapBlock::copyFrom(VoxelManipulator &dst)
 	VoxelArea data_area(v3s16(0,0,0), data_size - v3s16(1,1,1));
 
 	// Copy from VoxelManipulator to data
+	unpack();
 	dst.copyTo(data, data_area, v3s16(0,0,0),
 			getPosRelative(), data_size);
 }
@@ -161,7 +228,7 @@ void MapBlock::actuallyUpdateDayNightDiff()
 	// Running this function un-expires m_day_night_differs
 	m_day_night_differs_expired = false;
 
-	if (!data) {
+	if (isDummy()) {
 		m_day_night_differs = false;
 		return;
 	}
@@ -174,7 +241,7 @@ void MapBlock::actuallyUpdateDayNightDiff()
 
 	MapNode previous_n(CONTENT_IGNORE);
 	for (u32 i = 0; i < nodecount; i++) {
-		MapNode n = data[i];
+		MapNode n = node(i);
 
 		// If node is identical to previous node, don't verify if it differs
 		if (n == previous_n)
@@ -193,8 +260,7 @@ void MapBlock::actuallyUpdateDayNightDiff()
 	if (differs) {
 		bool only_air = true;
 		for (u32 i = 0; i < nodecount; i++) {
-			MapNode &n = data[i];
-			if (n.getContent() != CONTENT_AIR) {
+			if (node(i).getContent() != CONTENT_AIR) {
 				only_air = false;
 				break;
 			}
@@ -209,7 +275,7 @@ void MapBlock::actuallyUpdateDayNightDiff()
 
 void MapBlock::expireDayNightDiff()
 {
-	if (!data) {
+	if (isDummy()) {
 		m_day_night_differs = false;
 		m_day_night_differs_expired = false;
 		return;
@@ -339,7 +405,7 @@ void MapBlock::serialize(std::ostream &os_compressed, u8 version, bool disk, int
 	if(!ser_ver_supported(version))
 		throw VersionMismatchException("ERROR: MapBlock format not supported");
 
-	if (!data)
+	if (isDummy())
 		throw SerializationError("ERROR: Not writing dummy block.");
 
 	FATAL_ERROR_IF(version < SER_FMT_VER_LOWEST_WRITE, "Serialisation version error");
@@ -367,15 +433,15 @@ void MapBlock::serialize(std::ostream &os_compressed, u8 version, bool disk, int
 	SharedBuffer<u8> buf;
 	const u8 content_width = 2;
 	const u8 params_width = 2;
+	std::array<MapNode, nodecount> tmp_nodes;
+	for (u32 i = 0; i < nodecount; i++)
+		tmp_nodes[i] = node(i);
  	if(disk)
 	{
-		MapNode *tmp_nodes = new MapNode[nodecount];
-		memcpy(tmp_nodes, data, nodecount * sizeof(MapNode));
-		getBlockNodeIdMapping(&nimap, tmp_nodes, m_gamedef->ndef());
+		getBlockNodeIdMapping(&nimap, tmp_nodes.data(), m_gamedef->ndef());
 
-		buf = MapNode::serializeBulk(version, tmp_nodes, nodecount,
+		buf = MapNode::serializeBulk(version, tmp_nodes.data(), nodecount,
 				content_width, params_width);
-		delete[] tmp_nodes;
 
 		// write timestamp and node/id mapping first
 		if (version >= 29) {
@@ -386,7 +452,7 @@ void MapBlock::serialize(std::ostream &os_compressed, u8 version, bool disk, int
 	}
 	else
 	{
-		buf = MapNode::serializeBulk(version, data, nodecount,
+		buf = MapNode::serializeBulk(version, tmp_nodes.data(), nodecount,
 				content_width, params_width);
 	}
 
@@ -446,7 +512,7 @@ void MapBlock::serialize(std::ostream &os_compressed, u8 version, bool disk, int
 
 void MapBlock::serializeNetworkSpecific(std::ostream &os)
 {
-	if (!data) {
+	if (isDummy()) {
 		throw SerializationError("ERROR: Not writing dummy block.");
 	}
 
@@ -464,6 +530,7 @@ void MapBlock::deSerialize(std::istream &in_compressed, u8 version, bool disk)
 #ifndef SERVER
 	mesh_sides_changed = true;
 #endif
+	unpack();
 
 	if(version <= 21)
 	{
@@ -591,6 +658,9 @@ void MapBlock::deSerialize(std::istream &in_compressed, u8 version, bool disk)
 			m_node_timers.deSerialize(is, version);
 		}
 	}
+
+	pack();
+	m_pack_in = 0;
 
 	TRACESTREAM(<<"MapBlock::deSerialize "<<PP(getPos())
 			<<": Done."<<std::endl);

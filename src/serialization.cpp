@@ -215,6 +215,8 @@ void compressZstd(const u8 *data, size_t data_size, std::ostream &os, int level)
 
 
 	ZSTD_initCStream(stream.get(), level);
+	// Else the buffers of both sides are made for a stream of any length
+	ZSTD_CCtx_setPledgedSrcSize(stream.get(), data_size);
 
 	const size_t bufsize = 16384;
 	char output_buffer[bufsize];

@@ -960,8 +960,8 @@ public:
 
 				abms_run++;
 				// Call all the trigger variations
-				aabm.abm->trigger(m_env, p, n);
-				aabm.abm->trigger(m_env, p, n,
+				aabm.abm->trigger(m_env, p, block->getNodeUnsafe(p0));
+				aabm.abm->trigger(m_env, p, block->getNodeUnsafe(p0),
 					active_object_count, active_object_count_wider);
 
 				// Count surrounding objects again if the abms added any
