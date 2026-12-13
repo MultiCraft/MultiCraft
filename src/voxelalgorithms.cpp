@@ -286,7 +286,7 @@ void unspread_light(Map *map, const NodeDefManager *nodemgr, LightBank bank,
 			MapBlock *neighbor_block;
 			if (step_rel_block_pos(i, neighbor_rel_pos, neighbor_block_pos)) {
 				neighbor_block = map->getBlockNoCreateNoEx(neighbor_block_pos);
-				if (neighbor_block == NULL) {
+				if (neighbor_block == NULL || neighbor_block->isDummy()) {
 					current.block->setLightingComplete(bank, i, false);
 					continue;
 				}
@@ -376,7 +376,7 @@ void spread_light(Map *map, const NodeDefManager *nodemgr, LightBank bank,
 			MapBlock *neighbor_block;
 			if (step_rel_block_pos(i, neighbor_rel_pos, neighbor_block_pos)) {
 				neighbor_block = map->getBlockNoCreateNoEx(neighbor_block_pos);
-				if (neighbor_block == NULL) {
+				if (neighbor_block == NULL || neighbor_block->isDummy()) {
 					current.block->setLightingComplete(bank, i, false);
 					continue;
 				}
@@ -436,7 +436,7 @@ bool is_sunlight_above(Map *map, v3s16 pos, const NodeDefManager *ndef)
 		source_rel_pos);
 	// If the node above has sunlight, this node also can get it.
 	MapBlock *source_block = map->getBlockNoCreateNoEx(source_block_pos);
-	if (source_block == NULL) {
+	if (source_block == NULL || source_block->isDummy()) {
 		// But if there is no node above, then use heuristics
 		MapBlock *node_block = map->getBlockNoCreateNoEx(getNodeBlockPos(pos));
 		if (node_block == NULL) {
@@ -702,7 +702,7 @@ void update_block_border_lighting(Map *map, MapBlock *block,
 			// Get neighbor block
 			v3s16 otherpos = block->getPos() + neighbor_dirs[d];
 			MapBlock *other = map->getBlockNoCreateNoEx(otherpos);
-			if (other == NULL) {
+			if (other == NULL || other->isDummy()) {
 				continue;
 			}
 			// Only update if lighting was not completed.

@@ -2096,9 +2096,13 @@ void ServerEnvironment::deactivateFarObjects(bool _force_delete)
 		}
 
 		// If block is still active, don't remove
-		bool still_active = obj->isStaticAllowed() ?
-			m_active_blocks.contains(blockpos_o) :
-			getMap().getBlockNoCreateNoEx(blockpos_o) != nullptr;
+		bool still_active;
+		if (obj->isStaticAllowed()) {
+			still_active = m_active_blocks.contains(blockpos_o);
+		} else {
+			const MapBlock *block = m_map->getBlockNoCreateNoEx(blockpos_o);
+			still_active = block && !block->isDummy();
+		}
 		if (!force_delete && still_active)
 			return false;
 

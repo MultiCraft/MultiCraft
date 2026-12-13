@@ -304,6 +304,9 @@ void RemoteClient::GetNextBlocks (
 				Check if map has this block
 			*/
 			MapBlock *block = env->getMap().getBlockNoCreateNoEx(p);
+			// A dummy is missing on disk: where it may be generated it is emerged as no block
+			if (block && block->isDummy() && generate)
+				block = nullptr;
 
 			bool block_not_found = false;
 			if (block) {

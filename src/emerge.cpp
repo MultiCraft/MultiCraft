@@ -34,6 +34,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "log.h"
 #include "map.h"
 #include "mapblock.h"
+#include "mapsector.h"
 #include "mapgen/mg_biome.h"
 #include "mapgen/mg_ore.h"
 #include "mapgen/mg_decoration.h"
@@ -610,7 +611,13 @@ EmergeAction EmergeThread::getBlockOrStartGen(
 	if (allow_gen && m_map->initBlockMake(pos, bmdata))
 		return EMERGE_GENERATED;
 
-	// All attempts failed; cancel this block emerge
+	// All attempts failed; cancel this block emerge.
+	// A block missing on disk stays as a dummy, so the block sender does not ask for it again
+	if (!*block && !m_map->getBlockNoCreateNoEx(pos)) {
+		MapBlock *dummy = new MapBlock(m_map, pos, m_server, true);
+		dummy->resetModified();
+		m_map->createSector(v2s16(pos.X, pos.Z))->insertBlock(dummy);
+	}
 	return EMERGE_CANCELLED;
 }
 

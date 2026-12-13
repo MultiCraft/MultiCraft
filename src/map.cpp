@@ -975,7 +975,7 @@ bool Map::setNodeMetadata(v3s16 p, NodeMetadata *meta)
 	v3s16 blockpos = getNodeBlockPos(p);
 	v3s16 p_rel = p - blockpos*MAP_BLOCKSIZE;
 	MapBlock *block = getBlockNoCreateNoEx(blockpos);
-	if(!block){
+	if (!block || block->isDummy()) {
 		infostream<<"Map::setNodeMetadata(): Need to emerge "
 				<<PP(blockpos)<<std::endl;
 		block = emergeBlock(blockpos, false);
@@ -1029,7 +1029,7 @@ void Map::setNodeTimer(const NodeTimer &t)
 	v3s16 blockpos = getNodeBlockPos(p);
 	v3s16 p_rel = p - blockpos*MAP_BLOCKSIZE;
 	MapBlock *block = getBlockNoCreateNoEx(blockpos);
-	if(!block){
+	if (!block || block->isDummy()) {
 		infostream<<"Map::setNodeTimer(): Need to emerge "
 				<<PP(blockpos)<<std::endl;
 		block = emergeBlock(blockpos, false);
@@ -1574,12 +1574,9 @@ MapBlock * ServerMap::emergeBlock(v3s16 p, bool create_blank)
 			return block;
 	}
 
-	if (create_blank) {
-		MapSector *sector = createSector(v2s16(p.X, p.Z));
-		MapBlock *block = sector->createBlankBlock(p.Y);
-
-		return block;
-	}
+	// createBlock also fills a dummy
+	if (create_blank)
+		return createBlock(p);
 
 	return NULL;
 }
@@ -1587,10 +1584,11 @@ MapBlock * ServerMap::emergeBlock(v3s16 p, bool create_blank)
 MapBlock *ServerMap::getBlockOrEmerge(v3s16 p3d)
 {
 	MapBlock *block = getBlockNoCreateNoEx(p3d);
-	if (block == NULL)
-		m_emerge->enqueueBlockEmerge(PEER_ID_INEXISTENT, p3d, false);
+	if (block && !block->isDummy())
+		return block;
 
-	return block;
+	m_emerge->enqueueBlockEmerge(PEER_ID_INEXISTENT, p3d, false);
+	return nullptr;
 }
 
 bool ServerMap::isBlockInQueue(v3s16 pos)
@@ -1738,6 +1736,8 @@ void ServerMap::listAllLoadedBlocks(std::vector<v3s16> &dst)
 		sector->getBlocks(blocks);
 
 		for (MapBlock *block : blocks) {
+			if (block->isDummy())
+				continue;
 			v3s16 p = block->getPos();
 			dst.push_back(p);
 		}
@@ -1838,6 +1838,8 @@ void ServerMap::loadBlock(std::string *blob, v3s16 p3d, MapSector *sector, bool 
 		{
 			block = sector->createBlankBlockNoInsert(p3d.Y);
 			created_new = true;
+		} else if (block->isDummy()) {
+			block->unDummify();
 		}
 
 		// Read basic data
@@ -1886,7 +1888,8 @@ void ServerMap::loadBlock(std::string *blob, v3s16 p3d, MapSector *sector, bool 
 
 MapBlock* ServerMap::loadBlock(v3s16 blockpos)
 {
-	bool created_new = (getBlockNoCreateNoEx(blockpos) == NULL);
+	const MapBlock *old_block = getBlockNoCreateNoEx(blockpos);
+	bool created_new = !old_block || old_block->isDummy();
 
 	v2s16 p2d(blockpos.X, blockpos.Z);
 
@@ -1904,6 +1907,8 @@ MapBlock* ServerMap::loadBlock(v3s16 blockpos)
 	}
 
 	MapBlock *block = getBlockNoCreateNoEx(blockpos);
+	if (block && block->isDummy())
+		return NULL;
 	if (created_new && (block != NULL)) {
 		std::map<v3s16, MapBlock*> modified_blocks;
 		// Fix lighting if necessary
@@ -2060,7 +2065,7 @@ void MMVManip::blitBackAll(std::map<v3s16, MapBlock*> *modified_blocks,
 		v3s16 p = loaded_block.first;
 		MapBlock *block = m_map->getBlockNoCreateNoEx(p);
 		bool existed = !(loaded_block.second & VMANIP_BLOCK_DATA_INEXIST);
-		if (!existed || (block == NULL) ||
+		if (!existed || (block == NULL) || block->isDummy() ||
 			(!overwrite_generated && block->isGenerated()))
 			continue;
 

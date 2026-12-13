@@ -2581,7 +2581,7 @@ void Server::SendBlocks(float dtime)
 bool Server::SendBlock(session_t peer_id, const v3s16 &blockpos)
 {
 	MapBlock *block = m_env->getMap().getBlockNoCreateNoEx(blockpos);
-	if (!block)
+	if (!block || block->isDummy())
 		return false;
 
 	ClientInterface::AutoLock clientlock(m_clients);
