@@ -783,40 +783,22 @@ void MapNode::deSerializeBulk(std::istream &is, int version,
 	Buffer<u8> databuf(len);
 	is.read(reinterpret_cast<char*>(*databuf), len);
 
-	// Deserialize content
-	if(content_width == 1)
-	{
-		for(u32 i=0; i<nodecount; i++)
-			nodes[i].param0 = readU8(&databuf[i]);
-	}
-	else if(content_width == 2)
-	{
-		for(u32 i=0; i<nodecount; i++)
-			nodes[i].param0 = readU16(&databuf[i*2]);
+	if (content_width == 2) {
+		const u8 *param0 = *databuf;
+		const u8 *param1 = param0 + nodecount * 2;
+		const u8 *param2 = param1 + nodecount;
+		for (u32 i = 0; i < nodecount; i++)
+			nodes[i] = MapNode(readU16(&param0[i * 2]), param1[i], param2[i]);
+		return;
 	}
 
-	// Deserialize param1
-	u32 start1 = content_width * nodecount;
-	for(u32 i=0; i<nodecount; i++)
-		nodes[i].param1 = readU8(&databuf[start1 + i]);
-
-	// Deserialize param2
-	u32 start2 = (content_width + 1) * nodecount;
-	if(content_width == 1)
-	{
-		for(u32 i=0; i<nodecount; i++) {
-			nodes[i].param2 = readU8(&databuf[start2 + i]);
-			if(nodes[i].param0 > 0x7F){
-				nodes[i].param0 <<= 4;
-				nodes[i].param0 |= (nodes[i].param2&0xF0)>>4;
-				nodes[i].param2 &= 0x0F;
-			}
+	for (u32 i = 0; i < nodecount; i++) {
+		nodes[i] = MapNode(databuf[i], databuf[nodecount + i], databuf[2 * nodecount + i]);
+		if(nodes[i].param0 > 0x7F){
+			nodes[i].param0 <<= 4;
+			nodes[i].param0 |= (nodes[i].param2&0xF0)>>4;
+			nodes[i].param2 &= 0x0F;
 		}
-	}
-	else if(content_width == 2)
-	{
-		for(u32 i=0; i<nodecount; i++)
-			nodes[i].param2 = readU8(&databuf[start2 + i]);
 	}
 }
 

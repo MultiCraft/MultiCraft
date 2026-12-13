@@ -264,11 +264,12 @@ void VoxelManipulator::copyTo(MapNode *dst, const VoxelArea& dst_area,
 	{
 		s32 i_dst = dst_area.index(dst_pos.X, dst_pos.Y+y, dst_pos.Z+z);
 		s32 i_local = m_area.index(from_pos.X, from_pos.Y+y, from_pos.Z+z);
-		for (s16 x = 0; x < size.X; x++) {
-			if (m_data[i_local].getContent() != CONTENT_IGNORE)
-				dst[i_dst] = m_data[i_local];
-			i_dst++;
-			i_local++;
+		const MapNode *from = &m_data[i_local];
+		MapNode *to = &dst[i_dst];
+		for (s32 x = 0, width = size.X; x < width; x++) {
+			const MapNode n = from[x];
+			if (n.getContent() != CONTENT_IGNORE)
+				to[x] = n;
 		}
 	}
 }

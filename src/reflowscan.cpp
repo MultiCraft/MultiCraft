@@ -119,7 +119,7 @@ void ReflowScan::scanColumn(int x, int z)
 
 	// Is the column inside a loaded block?
 	MapBlock *block = lookupBlock(x, 0, z);
-	if (!block)
+	if (!block || block->isDummy())
 		return;
 
 	MapBlock *above = lookupBlock(x, MAP_BLOCKSIZE, z);
@@ -128,9 +128,11 @@ void ReflowScan::scanColumn(int x, int z)
 
 	// Get the state from the node above the scanned block
 	bool was_ignore, was_liquid;
+	content_t was_content = CONTENT_IGNORE;
 	if (above) {
 		MapNode node = above->getNodeNoCheck(dx, 0, dz, &valid_position);
-		was_ignore = node.getContent() == CONTENT_IGNORE;
+		was_content = node.getContent();
+		was_ignore = was_content == CONTENT_IGNORE;
 		was_liquid = m_ndef->get(node).isLiquid();
 	} else {
 		was_ignore = true;
@@ -141,7 +143,14 @@ void ReflowScan::scanColumn(int x, int z)
 
 	// Scan through the whole block
 	for (s16 y = MAP_BLOCKSIZE - 1; y >= 0; y--) {
-		MapNode node = block->getNodeNoCheck(dx, y, dz, &valid_position);
+		const MapNode node = block->getNodeUnsafe(dx, y, dz);
+		// Most nodes are the same as the one above
+		if (node.getContent() == was_content) {
+			was_checked = false;
+			was_pushed = false;
+			continue;
+		}
+		was_content = node.getContent();
 		const ContentFeatures &f = m_ndef->get(node);
 		bool is_ignore = node.getContent() == CONTENT_IGNORE;
 		bool is_liquid = f.isLiquid();
