@@ -73,6 +73,7 @@ struct SGUITTFace : public virtual irr::IReferenceCounted
 
 	~SGUITTFace()
 	{
+		hb_face_destroy(hb_face);
 		FT_Done_Face(face);
 		delete[] face_buffer;
 	}
@@ -80,6 +81,9 @@ struct SGUITTFace : public virtual irr::IReferenceCounted
 	FT_Face face;
 	FT_Byte* face_buffer;
 	FT_Long face_buffer_size;
+	// HarfBuzz reads the color tables from the file mapped into memory: hb_ft would copy each
+	// table whole, and the images of an emoji font take most of its megabytes
+	hb_face_t *hb_face = nullptr;
 };
 
 // Static variables.
@@ -123,9 +127,22 @@ u32 getBestFixedSizeIndex(FT_Face face, u32 font_size)
 	return index;
 }
 
+// HarfBuzz with its own OpenType functions at the size FreeType is set to, in 1/64 of a pixel
+// as hb_ft takes it
+static hb_font_t *createSizedFont(hb_face_t *hb_face, FT_Face face)
+{
+	const FT_Size_Metrics &m = face->size->metrics;
+	hb_font_t *font = hb_font_create(hb_face);
+	hb_font_set_scale(font, ((u64)m.x_scale * face->units_per_EM + (1u << 15)) >> 16,
+			((u64)m.y_scale * face->units_per_EM + (1u << 15)) >> 16);
+	hb_font_set_ppem(font, m.x_ppem, m.y_ppem);
+	return font;
+}
+
 #ifdef USE_HARFBUZZ_RASTER
 // Paints a vector color glyph into a square of 1.5 sizes with the baseline at size from the top
-static hb_raster_image_t *paintColorGlyph(FT_Face face, u32 char_index, u32 size)
+static hb_raster_image_t *paintColorGlyph(hb_face_t *hb_face, FT_Face face, u32 char_index,
+		u32 size)
 {
 	hb_raster_paint_t *paint = hb_raster_paint_create_or_fail();
 	if (!paint)
@@ -137,7 +154,7 @@ static hb_raster_image_t *paintColorGlyph(FT_Face face, u32 char_index, u32 size
 	// The font counts in 1/64 of a pixel
 	hb_raster_paint_set_scale_factor(paint, 64, 64);
 
-	hb_font_t *font = hb_ft_font_create_referenced(face);
+	hb_font_t *font = createSizedFont(hb_face, face);
 	// A glyph without color paint comes out as its outline, a space as an empty image
 	hb_raster_paint_glyph(paint, font, char_index);
 	hb_raster_image_t *image = hb_raster_paint_render(paint);
@@ -280,13 +297,24 @@ void SGUITTGlyph::preload(u32 char_index, FT_Face face,
 		scale = parent->getColorEmojiScale();
 	}
 
+	std::vector<u8> png_pixels;
+	u32 png_width, png_height;
+	s32 png_left;
+#ifdef USE_HARFBUZZ_RASTER
+	// HarfBuzz paints a vector color glyph from the font's tables alone
+	const bool painted = FT_HAS_COLOR(face) && face->num_fixed_sizes == 0;
+#else
+	const bool painted = false;
+#endif
 #ifdef __APPLE__
 	const bool ct_emoji = face == parent->getAppleEmojiFace();
 	std::vector<u8> ct_pixels;
 	if (!ct_emoji)
 #endif
 	// Attempt to load the glyph.
-	if (FT_Load_Glyph(face, char_index, loadFlags) != FT_Err_Ok)
+	if (!painted && FT_Load_Glyph(face, char_index, loadFlags) != FT_Err_Ok &&
+			!(FT_HAS_COLOR(face) && face->num_fixed_sizes > 0 &&
+			parent->loadPngGlyph(face, char_index, png_pixels, png_width, png_height, png_left)))
 		// TODO: error message?
 		return;
 
@@ -370,6 +398,16 @@ void SGUITTGlyph::preload(u32 char_index, FT_Face face,
 		bits = glyph_slot->bitmap;
 		int bitmap_top = parent->getColorEmojiOffset();
 		offset = core::vector2di(glyph_slot->bitmap_left * scale, bitmap_top);
+		if (!png_pixels.empty()) {
+			bits = FT_Bitmap();
+			bits.rows = png_height;
+			bits.width = png_width;
+			bits.pitch = png_width * 4;
+			bits.buffer = png_pixels.data();
+			bits.num_grays = 256;
+			bits.pixel_mode = FT_PIXEL_MODE_BGRA;
+			offset = core::vector2di(png_left * scale, bitmap_top);
+		}
 #ifdef __APPLE__
 		if (ct_emoji) {
 			// An empty glyph still advances
@@ -390,7 +428,8 @@ void SGUITTGlyph::preload(u32 char_index, FT_Face face,
 
 	} else {
 #ifdef USE_HARFBUZZ_RASTER
-		color_image = paintColorGlyph(face, char_index, font_size);
+		hb_face_t *hb_face = parent->getHbFace(face);
+		color_image = hb_face ? paintColorGlyph(hb_face, face, char_index, font_size) : nullptr;
 		if (!color_image)
 			return;
 
@@ -801,6 +840,80 @@ bool CGUITTFont::loadSystemEmojiFont()
 }
 #endif
 
+hb_face_t *CGUITTFont::getHbFace(FT_Face face) const
+{
+	for (size_t i = 0; i < tt_faces.size(); i++) {
+		if (tt_faces[i] != face)
+			continue;
+		auto node = c_faces.find(filenames[i]);
+		if (node == c_faces.end())
+			return nullptr;
+		SGUITTFace *f = node->second;
+		if (!f->hb_face) {
+			hb_blob_t *blob = f->face_buffer ?
+					hb_blob_create((const char *)f->face_buffer, f->face_buffer_size,
+							HB_MEMORY_MODE_READONLY, nullptr, nullptr) :
+					hb_blob_create_from_file(filenames[i].c_str());
+			f->hb_face = hb_face_create(blob, 0);
+			hb_blob_destroy(blob);
+		}
+		return f->hb_face;
+	}
+	return nullptr;
+}
+
+bool CGUITTFont::loadPngGlyph(FT_Face face, FT_UInt glyph, std::vector<u8> &pixels,
+		u32 &width, u32 &height, s32 &left) const
+{
+	hb_face_t *hb_face = getHbFace(face);
+	if (!hb_face)
+		return false;
+	hb_font_t *font = createSizedFont(hb_face, face);
+	hb_glyph_extents_t extents = {};
+	hb_font_get_glyph_extents(font, glyph, &extents);
+	hb_blob_t *blob = hb_ot_color_glyph_reference_png(font, glyph);
+	hb_font_destroy(font);
+
+	unsigned int size;
+	const char *data = hb_blob_get_data(blob, &size);
+	video::IImage *image = nullptr;
+	if (size) {
+		io::IReadFile *file = Environment->getFileSystem()->createMemoryReadFile(
+				data, size, "emoji.png");
+		image = Driver->createImageFromFile(file);
+		file->drop();
+	}
+	hb_blob_destroy(blob);
+	if (!image)
+		return false;
+	if (image->getColorFormat() != video::ECF_A8R8G8B8) {
+		video::IImage *argb = Driver->createImage(video::ECF_A8R8G8B8, image->getDimension());
+		image->copyTo(argb);
+		image->drop();
+		image = argb;
+	}
+
+	width = image->getDimension().Width;
+	height = image->getDimension().Height;
+	left = std::round(extents.x_bearing / 64.f);
+	// BGRA in memory, the colours multiplied by alpha and rounded as FreeType's multiply_alpha
+	pixels.resize(width * height * 4);
+	const u8 *in = static_cast<const u8 *>(image->getData());
+	// Through a plain pointer, so the compiler vectorizes the loop
+	u8 *out = pixels.data();
+	const size_t count = pixels.size();
+	for (size_t i = 0; i < count; i += 4) {
+		const u32 a = in[i + 3];
+		for (size_t c = 0; c < 3; c++) {
+			const u32 t = a * in[i + c] + 0x80;
+			out[i + c] = (t + (t >> 8)) >> 8;
+		}
+		out[i + 3] = a;
+	}
+	image->drop();
+	return true;
+}
+
 bool CGUITTFont::testEmojiFont(const io::path& filename)
 {
 	FT_Face face = nullptr;
@@ -828,32 +941,6 @@ bool CGUITTFont::testEmojiFont(const io::path& filename)
 	if (char_index == 0)
 		return false;
 
-	if (FT_HAS_COLOR(face) && face->num_fixed_sizes == 0) {
-		// The color tables tell whether the emoji comes in color, without drawing it
-		hb_face_t *hb_face = hb_ft_face_create_referenced(face);
-		// FreeType draws in color only the layers of COLR version 0
-		bool color = hb_ot_color_glyph_get_layers(hb_face, char_index, 0, nullptr, nullptr) > 0;
-#ifdef USE_HARFBUZZ_RASTER
-		color = color || hb_ot_color_glyph_has_paint(hb_face, char_index);
-#endif
-		hb_face_destroy(hb_face);
-		return color;
-	}
-
-	FT_Int32 flags = load_flags;
-	if (FT_HAS_COLOR(face))
-		flags |= FT_LOAD_COLOR;
-	else
-		flags |= FT_LOAD_RENDER;
-
-	FT_Set_Pixel_Sizes(face, 0, size);
-
-	if (FT_HAS_COLOR(face) && face->num_fixed_sizes > 0) {
-		u32 best_fixed_size_index = getBestFixedSizeIndex(face,
-				color_emoji_target_height ? color_emoji_target_height : size);
-		FT_Select_Size(face, best_fixed_size_index);
-	}
-
 #ifdef __APPLE__
 	if (face == apple_emoji_face) {
 		std::vector<u8> pixels;
@@ -861,7 +948,31 @@ bool CGUITTFont::testEmojiFont(const io::path& filename)
 		return drawCoreTextEmoji(char_index, size, pixels, width, height);
 	}
 #endif
-	if (FT_Load_Glyph(face, char_index, flags) != FT_Err_Ok)
+	if (FT_HAS_COLOR(face)) {
+		// The color tables tell whether the emoji comes in color, without drawing it
+		hb_face_t *hb_face = getHbFace(face);
+		if (!hb_face)
+			return false;
+		bool color;
+		if (face->num_fixed_sizes > 0) {
+			hb_font_t *font = hb_font_create(hb_face);
+			hb_blob_t *png = hb_ot_color_glyph_reference_png(font, char_index);
+			color = hb_blob_get_length(png) > 0;
+			hb_blob_destroy(png);
+			hb_font_destroy(font);
+		} else {
+			// FreeType draws in color only the layers of COLR version 0
+			color = hb_ot_color_glyph_get_layers(hb_face, char_index, 0, nullptr, nullptr) > 0;
+#ifdef USE_HARFBUZZ_RASTER
+			color = color || hb_ot_color_glyph_has_paint(hb_face, char_index);
+#endif
+		}
+		return color;
+	}
+
+	FT_Set_Pixel_Sizes(face, 0, size);
+
+	if (FT_Load_Glyph(face, char_index, load_flags | FT_LOAD_RENDER) != FT_Err_Ok)
 		return false;
 
 	FT_GlyphSlot glyph = face->glyph;
@@ -870,10 +981,7 @@ bool CGUITTFont::testEmojiFont(const io::path& filename)
 	if (bits.rows < 1 || bits.width < 1)
 		return false;
 
-	if (FT_HAS_COLOR(face) && bits.pixel_mode != FT_PIXEL_MODE_BGRA)
-		return false;
-
-	if (!FT_HAS_COLOR(face) && bits.pixel_mode != FT_PIXEL_MODE_MONO &&
+	if (bits.pixel_mode != FT_PIXEL_MODE_MONO &&
 			bits.pixel_mode != FT_PIXEL_MODE_GRAY)
 		return false;
 
@@ -900,8 +1008,6 @@ void CGUITTFont::calculateColorEmojiParams(FT_Face face)
 		if (glyph_index == 0)
 			glyph_index = FT_Get_Char_Index(face, 'A');
 
-		FT_Int32 flags = load_flags | FT_LOAD_COLOR;
-
 #ifdef __APPLE__
 		// Measure it as Core Text draws it, at the strike size
 		std::vector<u8> pixels;
@@ -912,10 +1018,15 @@ void CGUITTFont::calculateColorEmojiParams(FT_Face face)
 				scale = (float)height / rows;
 		} else
 #endif
-		if (FT_Load_Glyph(face, glyph_index, flags) == FT_Err_Ok) {
-			if (face->glyph->bitmap.rows > 0) {
-				scale = (float)height / face->glyph->bitmap.rows;
-			}
+		{
+			// The height of its image at this strike, without drawing it
+			hb_face_t *hb_face = getHbFace(face);
+			hb_font_t *font = hb_face ? createSizedFont(hb_face, face) : nullptr;
+			hb_glyph_extents_t extents;
+			if (font && hb_font_get_glyph_extents(font, glyph_index, &extents) &&
+					extents.height < 0)
+				scale = (float)height / std::round(-extents.height / 64.f);
+			hb_font_destroy(font);
 		}
 	}
 

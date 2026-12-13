@@ -420,6 +420,12 @@ namespace gui
 			u32 getColorEmojiTargetHeight() const { return color_emoji_target_height; }
 
 			bool loadAdditionalFont(const io::path& filename, bool is_emoji_font = false);
+			//! A bitmap emoji in PNG, which FreeType built without libpng leaves to the game's
+			//! decoder: BGRA with the colours multiplied by alpha, as FreeType gives them
+			bool loadPngGlyph(FT_Face face, FT_UInt glyph, std::vector<u8> &pixels,
+					u32 &width, u32 &height, s32 &left) const;
+			//! The HarfBuzz face of a loaded font file, shared by all sizes
+			hb_face_t *getHbFace(FT_Face face) const;
 #ifdef __APPLE__
 			bool loadSystemEmojiFont();
 			//! The system emoji font, whose emjc images FreeType can't decode: Core Text draws them
