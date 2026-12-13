@@ -722,7 +722,8 @@ void getNodeTileN(MapNode mn, const v3s16 &p, u8 tileindex, MeshMakeData *data, 
 {
 	const NodeDefManager *ndef = data->m_nodedef;
 	const ContentFeatures &f = ndef->get(mn);
-	tile = f.tiles[tileindex];
+	// A mesh with more than 6 materials takes the rest from special_tiles
+	tile = tileindex < 6 ? f.tiles[tileindex] : f.special_tiles[std::min(tileindex - 6, 5)];
 	bool has_crack = p == data->m_crack_pos_relative;
 	for (TileLayer &layer : tile.layers) {
 		if (layer.texture_id == 0)

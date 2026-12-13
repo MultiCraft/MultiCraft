@@ -101,19 +101,16 @@ void MapblockMeshGenerator::getTile(v3s16 direction, TileSpec *tile)
 void MapblockMeshGenerator::getSpecialTile(int index, TileSpec *tile, bool apply_crack)
 {
 	*tile = f->special_tiles[index];
-	TileLayer *top_layer = nullptr;
 
 	for (auto &layernum : tile->layers) {
 		TileLayer *layer = &layernum;
 		if (layer->texture_id == 0)
 			continue;
-		top_layer = layer;
 		if (!layer->has_color)
 			n.getColor(*f, &layer->color);
+		if (apply_crack)
+			layer->material_flags |= MATERIAL_FLAG_CRACK;
 	}
-
-	if (apply_crack)
-		top_layer->material_flags |= MATERIAL_FLAG_CRACK;
 }
 
 void MapblockMeshGenerator::drawQuad(v3f *coords, const v3s16 &normal,

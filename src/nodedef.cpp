@@ -319,12 +319,10 @@ ContentFeatures::ContentFeatures()
 ContentFeatures::~ContentFeatures()
 {
 #ifndef SERVER
-	for (u16 j = 0; j < 6; j++) {
-		delete tiles[j].layers[0].frames;
-		delete tiles[j].layers[1].frames;
-	}
-	for (u16 j = 0; j < CF_SPECIAL_COUNT; j++)
-		delete special_tiles[j].layers[0].frames;
+	for (const auto *spec : {&tiles, &special_tiles})
+		for (const TileSpec &tile : *spec)
+			for (const TileLayer &layer : tile.layers)
+				delete layer.frames;
 #endif
 }
 
@@ -359,10 +357,8 @@ void ContentFeatures::reset()
 	minimap_color = video::SColor(0, 0, 0, 0);
 #endif
 	visual_scale = 1.0;
-	for (auto &i : tiledef)
-		i = TileDef();
-	for (auto &j : tiledef_special)
-		j = TileDef();
+	tiledef = {};
+	tiledef_special = {};
 	alpha = ALPHAMODE_OPAQUE;
 	post_effect_color = video::SColor(0, 0, 0, 0);
 	param_type = CPT_NONE;
@@ -971,9 +967,10 @@ void ContentFeatures::updateTextures(ITextureSource *tsrc, IShaderSource *shdsrc
 
 	// Special tiles (fill in f->special_tiles[])
 	for (u16 j = 0; j < CF_SPECIAL_COUNT; j++)
-		fillTileAttribs(tsrc, &special_tiles[j].layers[0], special_tiles[j], tdef_spec[j],
-				color, special_material, special_shader,
-				tdef_spec[j].backface_culling, tsettings);
+		if (!tdef_spec[j].name.empty())
+			fillTileAttribs(tsrc, &special_tiles[j].layers[0], special_tiles[j],
+					tdef_spec[j], color, special_material, special_shader,
+					tdef_spec[j].backface_culling, tsettings);
 
 	if (param_type_2 == CPT2_COLOR ||
 			param_type_2 == CPT2_COLORED_FACEDIR ||
@@ -1463,6 +1460,7 @@ bool NodeDefManager::updateTextures(IGameDef *gamedef, void *progress_callback_a
 	for (u32 i = 0; i < size; i++) {
 		ContentFeatures *f = &(m_content_features[i]);
 		f->updateTextures(tsrc, shdsrc, meshmanip, client, tsettings);
+		f->tiledef = f->tiledef_overlay = f->tiledef_special = {};
 		client->showUpdateProgressTexture(progress_callback_args, i, size);
 		if (!client->keepLoading())
 			return false;

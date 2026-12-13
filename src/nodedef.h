@@ -20,9 +20,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #pragma once
 
 #include "irrlichttypes_bloated.h"
+#include <array>
 #include <string>
 #include <iostream>
 #include <map>
+#include <memory>
 #include "mapnode.h"
 #include "nameidmapping.h"
 #ifndef SERVER
@@ -292,6 +294,28 @@ struct TileDef
 //       tiles can be overridden.
 #define CF_SPECIAL_COUNT 6
 
+// N values shared by all copies until one is written to, so those never set take no memory
+template <typename T, size_t N>
+class LazyArray
+{
+	typedef std::array<T, N> Values;
+	inline static const auto s_defaults = std::make_shared<Values>();
+	std::shared_ptr<Values> m_values = s_defaults;
+
+public:
+	const T *begin() const { return m_values->data(); }
+	const T *end() const { return begin() + N; }
+	const T &operator[](size_t i) const { return begin()[i]; }
+	T *begin()
+	{
+		if (m_values.use_count() > 1)
+			m_values = std::make_shared<Values>(*m_values);
+		return m_values->data();
+	}
+	T *end() { return begin() + N; }
+	T &operator[](size_t i) { return begin()[i]; }
+};
+
 struct ContentFeatures
 {
 	// PROTOCOL_VERSION >= 37. This is legacy and should not be increased anymore, 
@@ -304,9 +328,9 @@ struct ContentFeatures
 #ifndef SERVER
 	// 0     1     2     3     4     5
 	// up    down  right left  back  front
-	TileSpec tiles[6];
+	LazyArray<TileSpec, 6> tiles;
 	// Special tiles
-	TileSpec special_tiles[CF_SPECIAL_COUNT];
+	LazyArray<TileSpec, CF_SPECIAL_COUNT> special_tiles;
 	u8 solidness; // Used when choosing which face is drawn
 	u8 visual_solidness; // When solidness=0, this tells how it looks like
 	bool backface_culling;
@@ -339,10 +363,10 @@ struct ContentFeatures
 	video::SColor minimap_color;
 #endif
 	float visual_scale; // Misc. scale parameter
-	TileDef tiledef[6];
+	LazyArray<TileDef, 6> tiledef; // none on the client once it has the tiles
 	// These will be drawn over the base tiles.
-	TileDef tiledef_overlay[6];
-	TileDef tiledef_special[CF_SPECIAL_COUNT]; // eg. flowing liquid
+	LazyArray<TileDef, 6> tiledef_overlay;
+	LazyArray<TileDef, CF_SPECIAL_COUNT> tiledef_special; // eg. flowing liquid
 	AlphaMode alpha;
 	// The color of the node.
 	video::SColor color;

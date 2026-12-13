@@ -503,7 +503,7 @@ void Minimap::blitMinimapPixelsToImageSurface(
 		MinimapPixel *mmpixel = &data->minimap_scan[x + z * data->mode.map_size];
 
 		const ContentFeatures &f = m_ndef->get(mmpixel->n);
-		const TileDef *tile = &f.tiledef[0];
+		const TileLayer *tile = &f.tiles[0].layers[0];
 
 		// Color of the 0th tile (mostly this is the topmost)
 		if(tile->has_color)
