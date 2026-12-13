@@ -230,6 +230,7 @@ void RemoteClient::GetNextBlocks (
 	//bool queue_is_full = false;
 
 	const v3s16 cam_pos_nodes = floatToInt(camera_pos, BS);
+	const CameraFov sight_fov(camera_fov), speed_fov(0.1f);
 
 	s16 d;
 	for (d = d_start; d <= d_max; d++) {
@@ -286,10 +287,10 @@ void RemoteClient::GetNextBlocks (
 				(0.1 is about 4 degrees)
 			*/
 			f32 dist;
-			if (!(isBlockInSight(p, camera_pos, camera_dir, camera_fov,
+			if (!(isBlockInSight(p, camera_pos, camera_dir, sight_fov,
 						d_blocks_in_sight, &dist) ||
 					(playerspeed.getLength() > 1.0f * BS &&
-					isBlockInSight(p, camera_pos, playerspeeddir, 0.1f,
+					isBlockInSight(p, camera_pos, playerspeeddir, speed_fov,
 						d_blocks_in_sight)))) {
 				continue;
 			}

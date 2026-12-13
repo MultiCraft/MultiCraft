@@ -254,8 +254,16 @@ inline u32 calc_parity(u32 v)
 
 u64 murmur_hash_64_ua(const void *key, int len, unsigned int seed);
 
+// What isBlockInSight takes of the camera's field of view, kept by callers with many blocks
+struct CameraFov
+{
+	CameraFov(f32 fov);
+
+	f32 adjdist, min_cosangle;
+};
+
 bool isBlockInSight(v3s16 blockpos_b, v3f camera_pos, v3f camera_dir,
-		f32 camera_fov, f32 range, f32 *distance_ptr=NULL);
+		const CameraFov &camera_fov, f32 range, f32 *distance_ptr=NULL);
 
 s16 adjustDist(s16 dist, float zoom_fov);
 

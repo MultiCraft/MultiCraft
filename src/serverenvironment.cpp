@@ -317,10 +317,11 @@ void fillViewConeBlock(v3s16 p0,
 {
 	v3s16 p;
 	const s16 r_nodes = r * BS * MAP_BLOCKSIZE;
+	const CameraFov sight_fov(camera_fov);
 	for (p.X = p0.X - r; p.X <= p0.X+r; p.X++)
 	for (p.Y = p0.Y - r; p.Y <= p0.Y+r; p.Y++)
 	for (p.Z = p0.Z - r; p.Z <= p0.Z+r; p.Z++) {
-		if (isBlockInSight(p, camera_pos, camera_dir, camera_fov, r_nodes)) {
+		if (isBlockInSight(p, camera_pos, camera_dir, sight_fov, r_nodes)) {
 			list.insert(p);
 		}
 	}

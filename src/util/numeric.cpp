@@ -107,6 +107,18 @@ u64 murmur_hash_64_ua(const void *key, int len, unsigned int seed)
 	return h;
 }
 
+CameraFov::CameraFov(f32 fov) :
+	// Adjust camera position, for purposes of computing the angle,
+	// such that a block that has any portion visible with the
+	// current camera position will have the center visible at the
+	// adjusted postion
+	adjdist(BLOCK_MAX_RADIUS / cos((M_PI - fov) / 2)),
+	// HOTFIX: use sligthly increased angle (+10%) to fix too agressive
+	// culling. Somebody have to find out whats wrong with the math here.
+	// Previous value: camera_fov / 2
+	min_cosangle(std::cos(fov * 0.55f))
+{}
+
 /*
 	blockpos_b: position of block in block coordinates
 	camera_pos: position of camera in nodes
@@ -115,7 +127,7 @@ u64 murmur_hash_64_ua(const void *key, int len, unsigned int seed)
 	distance_ptr: return location for distance from the camera
 */
 bool isBlockInSight(v3s16 blockpos_b, v3f camera_pos, v3f camera_dir,
-		f32 camera_fov, f32 range, f32 *distance_ptr)
+		const CameraFov &camera_fov, f32 range, f32 *distance_ptr)
 {
 	v3s16 blockpos_nodes = blockpos_b * MAP_BLOCKSIZE;
 
@@ -144,14 +156,8 @@ bool isBlockInSight(v3s16 blockpos_b, v3f camera_pos, v3f camera_dir,
 	if (d <= BLOCK_MAX_RADIUS)
 		return true;
 
-	// Adjust camera position, for purposes of computing the angle,
-	// such that a block that has any portion visible with the
-	// current camera position will have the center visible at the
-	// adjusted postion
-	f32 adjdist = BLOCK_MAX_RADIUS / cos((M_PI - camera_fov) / 2);
-
 	// Block position relative to adjusted camera
-	v3f blockpos_adj = blockpos - (camera_pos - camera_dir * adjdist);
+	v3f blockpos_adj = blockpos - (camera_pos - camera_dir * camera_fov.adjdist);
 
 	// Distance in camera direction (+=front, -=back)
 	f32 dforward = blockpos_adj.dotProduct(camera_dir);
@@ -161,10 +167,7 @@ bool isBlockInSight(v3s16 blockpos_b, v3f camera_pos, v3f camera_dir,
 	f32 cosangle = dforward / blockpos_adj.getLength();
 
 	// If block is not in the field of view, skip it
-	// HOTFIX: use sligthly increased angle (+10%) to fix too agressive
-	// culling. Somebody have to find out whats wrong with the math here.
-	// Previous value: camera_fov / 2
-	if (cosangle < std::cos(camera_fov * 0.55f))
+	if (cosangle < camera_fov.min_cosangle)
 		return false;
 
 	return true;
