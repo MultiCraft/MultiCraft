@@ -740,6 +740,15 @@ static std::string shaderVariant(const std::string &name, MaterialType material_
 	return variant;
 }
 
+static void toGLSLES3(std::string &source, bool vertex)
+{
+	str_replace(source, "varying", vertex ? "out" : "in");
+	str_replace(source, "attribute", "in");
+	str_replace(source, "texture2D", "texture");
+	str_replace(source, "textureCube", "texture");
+	str_replace(source, "gl_FragColor", "fragColor");
+}
+
 // One row per line, its fields split on '|'
 static std::vector<std::vector<std::string>> readTable(const std::string &path)
 {
@@ -848,23 +857,26 @@ ShaderInfo ShaderSource::generateShader(const std::string &name,
 		;
 	std::string vertex_header, fragment_header, geometry_header;
 	if (use_gles) {
-		shaders_header << R"(
-			#version 100
-		)";
 		vertex_header = R"(
 			uniform highp mat4 mWorldView;
 			uniform highp mat4 mWorldViewProj;
 			uniform highp mat4 mTexture;
 
-			attribute highp vec4 inVertexPosition;
-			attribute lowp vec4 inVertexColor;
-			attribute highp vec4 inTexCoord0;
-			attribute mediump vec3 inVertexNormal;
-			attribute mediump vec4 inVertexTangent;
-			attribute mediump vec4 inVertexBinormal;
+			in highp vec4 inVertexPosition;
+			in lowp vec4 inVertexColor;
+			in highp vec4 inTexCoord0;
+			in mediump vec3 inVertexNormal;
+			in mediump vec4 inVertexTangent;
+			in mediump vec4 inVertexBinormal;
 		)";
-		fragment_header = R"(
+		// Shadows compare depths in light space, which mediump cannot hold; their uniforms are
+		// shared with the vertex stage, where floats are highp
+		fragment_header = g_settings->getBool("enable_dynamic_shadows") ? R"(
+			precision highp float;
+			out vec4 fragColor;
+		)" : R"(
 			precision mediump float;
+			out vec4 fragColor;
 		)";
 	} else {
 		shaders_header << R"(
@@ -986,6 +998,10 @@ ShaderInfo ShaderSource::generateShader(const std::string &name,
 	std::string fragment_shader = m_sourcecache.getOrLoad(name, "opengl_fragment.glsl");
 	std::string geometry_shader = m_sourcecache.getOrLoad(name, "opengl_geometry.glsl");
 
+	if (use_gles) {
+		toGLSLES3(vertex_shader, true);
+		toGLSLES3(fragment_shader, false);
+	}
 	vertex_shader = common_header + vertex_header + vertex_shader;
 	fragment_shader = common_header + fragment_header + fragment_shader;
 	const char *geometry_shader_ptr = nullptr; // optional
@@ -999,6 +1015,11 @@ ShaderInfo ShaderSource::generateShader(const std::string &name,
 	// The name a driver without a shader compiler picks its prebuilt program by, branch included
 	vertex_shader = "//SHADER:" + name + shaderVariant(name, material_type,
 			shaderinfo.base_material, lights) + "\n" + vertex_shader;
+	// The version line goes first, before the name
+	if (use_gles) {
+		vertex_shader = "#version 300 es\n" + vertex_shader;
+		fragment_shader = "#version 300 es\n" + fragment_shader;
+	}
 
 	irr_ptr<ShaderCallback> cb{new ShaderCallback(m_setter_factories)};
 

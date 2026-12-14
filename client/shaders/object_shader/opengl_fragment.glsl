@@ -1,6 +1,5 @@
 uniform sampler2D baseTexture;
 
-uniform vec3 dayLight;
 uniform vec4 skyBgColor;
 #ifdef USE_ALPHA_REF_DISCARD
 uniform float alphaRef;
@@ -28,6 +27,7 @@ varying float nightRatio;
 	uniform float f_textureresolution;
 	uniform mat4 m_ShadowViewProj;
 	uniform float f_shadowfar;
+	uniform vec3 dayLight;
 	uniform float f_shadow_strength;
 	uniform vec4 CameraPos;
 	uniform float xyPerspectiveBias0;
