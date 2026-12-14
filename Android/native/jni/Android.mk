@@ -29,12 +29,7 @@ include $(PREBUILT_STATIC_LIBRARY)
 
 include $(CLEAR_VARS)
 LOCAL_MODULE := Irrlicht
-LOCAL_SRC_FILES := deps/irrlicht/lib/$(APP_ABI)/libIrrlicht.a
-include $(PREBUILT_STATIC_LIBRARY)
-
-include $(CLEAR_VARS)
-LOCAL_MODULE := libpng
-LOCAL_SRC_FILES := deps/libpng/lib/$(APP_ABI)/libpng.a
+LOCAL_SRC_FILES := deps/irrlichtmt/lib/$(APP_ABI)/libirrlichtmt.a
 include $(PREBUILT_STATIC_LIBRARY)
 
 include $(CLEAR_VARS)
@@ -136,8 +131,7 @@ LOCAL_C_INCLUDES := \
 	deps/freetype/include                          \
 	deps/harfbuzz/include                          \
 	deps/gettext/include                           \
-	deps/irrlicht/include                          \
-	deps/libpng/include                            \
+	deps/irrlichtmt/include                        \
 	deps/libjpeg/include                           \
 	deps/libSDL/include                            \
 	deps/leveldb/include                           \
@@ -313,7 +307,7 @@ LOCAL_STATIC_LIBRARIES += \
 	Freetype HarfBuzzRaster HarfBuzz \
 	oboe OpenAL \
 	Gettext \
-	Irrlicht libpng libjpeg SDL \
+	Irrlicht libjpeg SDL \
 	LevelDB \
 	Nogg \
 	LuaJIT \

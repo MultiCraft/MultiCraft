@@ -4,7 +4,7 @@
 mkdir -p deps; cd deps
 
 [ ! -d irrlicht-src ] && \
-git clone --depth 1 -b SDL https://github.com/MoNTE48/Irrlicht irrlicht-src
+git clone --depth 1 -b IrrlichtMt https://github.com/MoNTE48/Irrlicht irrlicht-src
 
 # The C++ interface to Metal, header only and pinned to the SDK in use
 METAL_CPP_VERSION=release/metal-cpp_macOS26.4_iOS26.4

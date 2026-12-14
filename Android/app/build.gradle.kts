@@ -257,15 +257,18 @@ val prepareAssetsFiles = tasks.register("prepareAssetsFiles") {
 			from("$projRoot/client/shaders")
 			into("$assetsFolder/client/shaders")
 		}
-		// The GLES2 driver's shaders, anew each build
+		// The GLES3 driver's shaders, anew each build
 		delete("$assetsFolder/client/shaders/Irrlicht")
 		copy {
-			from("../native/deps/irrlicht/shaders")
+			from("../native/deps/irrlichtmt/shaders")
 			into("$assetsFolder/client/shaders/Irrlicht")
-			include("*.vsh", "*.fsh")
+			include(
+				"Common/CDriverCommon.vert",
+				"Common/CDriverCommon.frag"
+			)
 		}
 		// The Vulkan driver reads SPIR-V: Irrlicht's own stages and the game's library
-		fileTree("../native/deps/irrlicht/shaders/Common") { include("*.vert", "*.frag") }.forEach {
+		fileTree("../native/deps/irrlichtmt/shaders/Common") { include("*.vert", "*.frag") }.forEach {
 			spirv(it, file("$assetsFolder/client/shaders/Irrlicht/${it.name}.spv"),
 				"-O", "--target-env", "vulkan1.0", "-DIRR_PRE_ROTATION")
 		}
