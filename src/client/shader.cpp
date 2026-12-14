@@ -769,29 +769,21 @@ void registerPrecompiledShaders(video::IVideoDriver *driver)
 	const std::string dir = porting::path_share + DIR_DELIM + "client" + DIR_DELIM +
 			"shaders" + DIR_DELIM + api + DIR_DELIM;
 
-	// Vulkan names 2 functions of its library per program, Metal takes the MSL of both stages
+	// A program names 2 functions of the library the build made
 	std::string library;
-	if (vulkan && (!fs::ReadFile(dir + "vulkan_shaders.spvlib", library) || library.empty() ||
-			!driver->addPrecompiledShaderLibrary(library.data(), (u32)library.size()))) {
-		errorstream << "The Vulkan shader library did not open" << std::endl;
+	if (!fs::ReadFile(dir + (vulkan ? "vulkan_shaders.spvlib" : "metal_shaders.metallib"),
+			library) || library.empty() ||
+			!driver->addPrecompiledShaderLibrary(library.data(), (u32)library.size())) {
+		errorstream << "The " << api << " shader library did not open" << std::endl;
 		return;
 	}
 
-	std::unordered_map<std::string, std::string> sources;
 	for (const std::vector<std::string> &p : readTable(dir + "programs.txt")) {
 		if (p.size() != 3)
 			continue;
-		std::string vertex = "vs_" + p[1], fragment = "fs_" + p[2];
-		if (!vulkan) {
-			for (std::string *stage : {&vertex, &fragment}) {
-				std::string &source = sources[*stage];
-				if (source.empty())
-					fs::ReadFile(dir + *stage + ".metal", source);
-				*stage = source;
-			}
-		}
-		if (vertex.empty() || fragment.empty() ||
-				!driver->addPrecompiledShader(p[0].c_str(), vertex.c_str(),
+		const std::string vertex = "vs_" + p[1];
+		const std::string fragment = "fs_" + p[2];
+		if (!driver->addPrecompiledShader(p[0].c_str(), vertex.c_str(),
 				(u32)vertex.size() + 1, fragment.c_str(), (u32)fragment.size() + 1))
 			errorstream << "Could not register the " << api << " program " << p[0] << std::endl;
 	}

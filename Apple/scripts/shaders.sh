@@ -1,21 +1,23 @@
 #!/bin/bash
 
-# Builds the game's GLSL into the MSL of each stage; the device builds their libraries
+# Builds the game's GLSL into the Metal library of its stages
 
 set -e
 cd "$(dirname "$0")"
 SHADERS=../../client/shaders
 
-# The deployment target of the check build
+# The library's platform, deployment target and language version
 if [ "$1" = ios ]; then
 	. ../../iOS/deps/sdk.sh
 	SDK=$XCODE_SDK
 	DEPLOY=$MIN_VERSION
+	STD=-std=ios-metal2.1
 	DEST=../../iOS/assets/client/shaders/Metal
 else
 	. ./sdk.sh
 	SDK=macosx
 	DEPLOY=-mmacosx-version-min=$OSX_OSVER
+	STD=-std=macos-metal2.1
 	DEST=../assets/client/shaders/Metal
 fi
 
@@ -93,8 +95,7 @@ build_stage() {
 		--rename-entry-point main "${prefix}_${tag}" "$stage" \
 		"$OUT/${prefix}_${tag}.spv" --output "$OUT/${prefix}_${tag}.metal"
 
-	# A check only: the device builds the library
-	xcrun -sdk "$SDK" metal $DEPLOY -c "$OUT/${prefix}_${tag}.metal" \
+	xcrun -sdk "$SDK" metal $DEPLOY $STD -c "$OUT/${prefix}_${tag}.metal" \
 		-o "$OUT/${prefix}_${tag}.air"
 }
 
@@ -179,7 +180,8 @@ done < "$OUT/fragment.txt"
 # Drops the stages and library of an older build
 mkdir -p "$DEST"
 rm -f "$DEST"/*.metal "$DEST/metal_shaders.metallib"
-cp "$OUT"/vs_*.metal "$OUT"/fs_*.metal "$OUT/programs.txt" "$DEST/"
+xcrun -sdk "$SDK" metallib "$OUT"/*.air -o "$DEST/metal_shaders.metallib"
+cp "$OUT/programs.txt" "$DEST/"
 
-echo "stages: $(($(ls "$DEST"/*.metal | wc -l))), programs: $(($(wc -l < "$DEST/programs.txt")))"
+echo "stages: $(($(ls "$OUT"/*.air | wc -l))), programs: $(($(wc -l < "$DEST/programs.txt")))"
 rm -rf "$OUT"
