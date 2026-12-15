@@ -226,12 +226,8 @@ void MapgenV7P::makeChunk(BlockMakeData *data)
 		// Only generate bedrock (if enabled)
 		generateBedrock();
 	} else {
-		// Generate base and mountain terrain
+		// Generate base and mountain terrain, and rivers
 		s16 stone_surface_max_y = generateTerrain();
-
-		// Generate rivers
-		if (spflags & MGV7P_RIDGES)
-			generateRidgeTerrain();
 
 		// Create heightmap
 		updateHeightmap(node_min, node_max);
@@ -256,10 +252,12 @@ void MapgenV7P::makeChunk(BlockMakeData *data)
 					this, blockseed, node_min, node_max);
 
 		// Generate the registered ores
-		m_emerge->oremgr->placeAllOres(this, blockseed, node_min, node_max);
+		if (flags & MG_ORES)
+			m_emerge->oremgr->placeAllOres(this, blockseed, node_min, node_max);
 
 		// Sprinkle some dust on top after everything else was generated
-		dustTopNodes();
+		if (flags & MG_BIOMES)
+			dustTopNodes();
 
 		// Update liquids
 		updateLiquid(&data->transforming_liquid, full_node_min, full_node_max);
@@ -325,6 +323,22 @@ float MapgenV7P::mountainLevelFromMap(int idx_xz)
 }
 
 
+bool MapgenV7P::getRiverChannelFromMap(int idx_xz, s16 y)
+{
+	float width = 0.2;
+	float uwatern = noise_ridge_uwater->result[idx_xz] * 2;
+	if (fabs(uwatern) > width)
+		return false;
+
+	float altitude = y - water_level;
+	float height_mod = (altitude + 17) / 2.5;
+	float width_mod  = width - fabs(uwatern);
+	float nridge = noise_ridge->result[idx_xz] * MYMAX(altitude, 0) / 7.0;
+
+	return nridge + width_mod * height_mod >= 0.6;
+}
+
+
 void MapgenV7P::generateBedrock()
 {
 	MapNode n_bedrock(c_bedrock);
@@ -361,6 +375,12 @@ int MapgenV7P::generateTerrain()
 		noise_mountain    ->perlinMap2D(node_min.X, node_min.Z);
 	}
 
+	bool gen_rivers = (spflags & MGV7P_RIDGES) && node_max.Y >= water_level - 16;
+	if (gen_rivers) {
+		noise_ridge       ->perlinMap2D(node_min.X, node_min.Z);
+		noise_ridge_uwater->perlinMap2D(node_min.X, node_min.Z);
+	}
+
 	//// Place nodes
 	const v3s16 &em = vm->m_area.getExtent();
 	s16 stone_surface_max_y = -MAX_MAP_GENERATION_LIMIT;
@@ -378,8 +398,14 @@ int MapgenV7P::generateTerrain()
 		u32 vi = vm->m_area.index(x, node_min.Y - 1, z);
 
 		for (s16 y = node_min.Y - 1; y <= node_max.Y + 1; y++) {
-			if (vm->m_data[vi].getContent() == CONTENT_IGNORE) {
-				if (y <= surface_y) {
+			content_t c = vm->m_data[vi].getContent();
+			bool is_river = gen_rivers && (y <= surface_y || y <= water_level) &&
+				getRiverChannelFromMap(index2d, y);
+			bool is_water = y <= water_level && (y > surface_y || is_river);
+			// Water also fills the caves of neighboring mapchunks
+			if (c == CONTENT_IGNORE ||
+					(is_water && (c == CONTENT_AIR || c == c_lava_source))) {
+				if (y <= surface_y && !is_river) {
 					if (y <= bedrock_level && c_bedrock != CONTENT_IGNORE)
 						vm->m_data[vi] = n_bedrock; // Bedrock (if enabled)
 					else
@@ -395,44 +421,6 @@ int MapgenV7P::generateTerrain()
 	}
 
 	return stone_surface_max_y;
-}
-
-
-void MapgenV7P::generateRidgeTerrain()
-{
-	if (node_max.Y < water_level - 16)
-		return;
-
-	noise_ridge->perlinMap2D(node_min.X, node_min.Z);
-	noise_ridge_uwater->perlinMap2D(node_min.X, node_min.Z);
-
-	MapNode n_water(c_water_source);
-	MapNode n_air(CONTENT_AIR);
-
-	float width = 0.2;
-
-	for (s16 z = node_min.Z; z <= node_max.Z; z++)
-	for (s16 y = node_min.Y - 1; y <= node_max.Y + 1; y++) {
-		u32 vi = vm->m_area.index(node_min.X, y, z);
-
-		for (s16 x = node_min.X; x <= node_max.X; x++, vi++) {
-			int index2d = (z - node_min.Z) * csize.X + (x - node_min.X);
-
-			float uwatern = noise_ridge_uwater->result[index2d] * 2;
-			if (fabs(uwatern) > width)
-				continue;
-
-			float altitude = y - water_level;
-			float height_mod = (altitude + 17) / 2.5;
-			float width_mod  = width - fabs(uwatern);
-			float nridge = noise_ridge->result[index2d] * MYMAX(altitude, 0) / 7.0;
-
-			if (nridge + width_mod * height_mod < 0.6)
-				continue;
-
-			vm->m_data[vi] = (y > water_level) ? n_air : n_water;
-		}
-	}
 }
 
 

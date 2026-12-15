@@ -67,10 +67,10 @@ public:
 	float baseTerrainLevelFromMap(int index);
 	float mountainLevelAtPoint(s16 x, s16 z);
 	float mountainLevelFromMap(int idx_xz);
+	bool getRiverChannelFromMap(int idx_xz, s16 y);
 
 	void generateBedrock();
 	int generateTerrain();
-	void generateRidgeTerrain();
 	virtual void generateCaves(s16 max_stone_y, s16 large_cave_depth);
 
 private:
