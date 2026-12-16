@@ -434,14 +434,11 @@ void Mapgen::setLighting(u8 light, v3s16 nmin, v3s16 nmax)
 }
 
 
-void Mapgen::lightSpread(VoxelArea &a, std::queue<std::pair<v3s16, u8>> &queue,
-	const v3s16 &p, u8 light)
+void Mapgen::lightSpread(const VoxelArea &a, std::queue<std::pair<v3s16, u8>> &queue,
+	const v3s16 &p, u32 vi, u8 light)
 {
-	if (light <= 1 || !a.contains(p))
+	if (light <= 1)
 		return;
-
-	u32 vi = vm->m_area.index(p);
-	MapNode &n = vm->m_data[vi];
 
 	// Decay light in each of the banks separately
 	u8 light_day = light & 0x0F;
@@ -452,22 +449,36 @@ void Mapgen::lightSpread(VoxelArea &a, std::queue<std::pair<v3s16, u8>> &queue,
 	if (light_night > 0)
 		light_night -= 0x10;
 
-	// Bail out only if we have no more light from either bank to propogate, or
-	// we hit a solid block that light cannot pass through.
-	if ((light_day  <= (n.param1 & 0x0F) &&
-			light_night <= (n.param1 & 0xF0)) ||
-			!ndef->get(n).light_propagates)
-		return;
+	const v3s16 &em = vm->m_area.getExtent();
+	const s32 ystride = em.X;
+	const s32 zstride = (s32)em.X * em.Y;
+	// The same order as in g_6dirs
+	const s32 offsets[6] = {zstride, ystride, 1, -zstride, -ystride, -1};
 
-	// MYMAX still needed here because we only exit early if both banks have
-	// nothing to propagate anymore.
-	light = MYMAX(light_day, n.param1 & 0x0F) |
-			MYMAX(light_night, n.param1 & 0xF0);
+	const bool is_inside = p.X > a.MinEdge.X && p.X < a.MaxEdge.X &&
+		p.Y > a.MinEdge.Y && p.Y < a.MaxEdge.Y &&
+		p.Z > a.MinEdge.Z && p.Z < a.MaxEdge.Z;
 
-	n.param1 = light;
+	for (int i = 0; i < 6; i++) {
+		if (!is_inside && !a.contains(p + g_6dirs[i]))
+			continue;
 
-	// add to queue
-	queue.emplace(p, light);
+		MapNode &n = vm->m_data[vi + offsets[i]];
+		const u8 n_day = n.param1 & 0x0F;
+		const u8 n_night = n.param1 & 0xF0;
+
+		// Bail out only if we have no more light from either bank to propogate, or
+		// we hit a solid block that light cannot pass through.
+		if ((light_day <= n_day && light_night <= n_night) ||
+				!ndef->get(n).light_propagates)
+			continue;
+
+		// MYMAX still needed here because we only exit early if both banks have
+		// nothing to propagate anymore.
+		n.param1 = MYMAX(light_day, n_day) | MYMAX(light_night, n_night);
+
+		queue.emplace(p + g_6dirs[i], n.param1);
+	}
 }
 
 
@@ -523,42 +534,43 @@ void Mapgen::spreadLight(const v3s16 &nmin, const v3s16 &nmax)
 	std::queue<std::pair<v3s16, u8>> queue;
 	VoxelArea a(nmin, nmax);
 
+	// Neighboring nodes are mostly the same, remember the last one
+	content_t last_c = CONTENT_IGNORE;
+	bool light_propagates = false;
+	u8 light_produced = 0;
+
 	for (int z = a.MinEdge.Z; z <= a.MaxEdge.Z; z++) {
 		for (int y = a.MinEdge.Y; y <= a.MaxEdge.Y; y++) {
 			u32 i = vm->m_area.index(a.MinEdge.X, y, z);
 			for (int x = a.MinEdge.X; x <= a.MaxEdge.X; x++, i++) {
 				MapNode &n = vm->m_data[i];
-				if (n.getContent() == CONTENT_IGNORE)
-					continue;
-
-				const ContentFeatures &cf = ndef->get(n);
-				if (!cf.light_propagates)
+				const content_t c = n.getContent();
+				if (c != last_c) {
+					const ContentFeatures &cf = ndef->get(c);
+					light_propagates = c != CONTENT_IGNORE && cf.light_propagates;
+					light_produced = cf.light_source;
+					last_c = c;
+				}
+				if (!light_propagates)
 					continue;
 
 				// TODO(hmmmmm): Abstract away direct param1 accesses with a
 				// wrapper, but something lighter than MapNode::get/setLight
 
-				u8 light_produced = cf.light_source;
 				if (light_produced)
 					n.param1 = light_produced | (light_produced << 4);
 
 				u8 light = n.param1;
-				if (light) {
-					const v3s16 p(x, y, z);
-					// spread to all 6 neighbor nodes
-					for (const auto &dir : g_6dirs)
-						lightSpread(a, queue, p + dir, light);
-				}
+				if (light)
+					lightSpread(a, queue, v3s16(x, y, z), i, light);
 			}
 		}
 	}
 
 	while (!queue.empty()) {
-		const auto &i = queue.front();
-		// spread to all 6 neighbor nodes
-		for (const auto &dir : g_6dirs)
-			lightSpread(a, queue, i.first + dir, i.second);
+		const auto i = queue.front();
 		queue.pop();
+		lightSpread(a, queue, i.first, vm->m_area.index(i.first), i.second);
 	}
 
 	//printf("spreadLight: %lums\n", t.stop());

@@ -246,16 +246,17 @@ public:
 
 private:
 	/**
-	 * Spread light to the node at the given position, add to queue if changed.
-	 * The given light value is diminished once.
+	 * Spread light from the node at the given position to its 6 neighbors, add
+	 * those changed to queue. The given light value is diminished once.
 	 * @param a VoxelArea being operated on
 	 * @param queue Queue for later lightSpread() calls
 	 * @param p Node position
+	 * @param vi Index of the node in the VoxelManipulator
 	 * @param light Light value (contains both banks)
 	 *
 	 */
-	void lightSpread(VoxelArea &a, std::queue<std::pair<v3s16, u8>> &queue,
-		const v3s16 &p, u8 light);
+	void lightSpread(const VoxelArea &a, std::queue<std::pair<v3s16, u8>> &queue,
+		const v3s16 &p, u32 vi, u8 light);
 
 	// isLiquidHorizontallyFlowable() is a helper function for updateLiquid()
 	// that checks whether there are floodable nodes without liquid beneath
