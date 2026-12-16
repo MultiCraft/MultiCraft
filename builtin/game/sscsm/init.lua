@@ -135,7 +135,8 @@ local sscsms_sent = {}
 local v2_mod_channels = {}
 local v2_chunk_size = 65530
 core.register_on_modchannel_message(function(channel_name, sender, message)
-	if not sender or sscsms_sent[sender] then return end
+	-- We can attempt to send SSCSMs up to 5 times
+	if not sender or (sscsms_sent[sender] or 0) >= 5 then return end
 
 	local v2_channel = v2_mod_channels[sender]
 	if channel_name ~= "sscsm:v2_" .. sender or not v2_channel then
@@ -159,7 +160,7 @@ core.register_on_modchannel_message(function(channel_name, sender, message)
 
 	local compressed = core.encode_base64(core.compress(table.concat(blob, "\0"), "zstd"))
 
-	sscsms_sent[sender] = true
+	sscsms_sent[sender] = (sscsms_sent[sender] or 0) + 1
 	core.log("info", "[SSCSM] Sending CSMs on request for " .. sender ..
 		" (v2 protocol)...")
 	-- This is not optimal but the compressed code is probably only one or
@@ -169,10 +170,6 @@ core.register_on_modchannel_message(function(channel_name, sender, message)
 		compressed = compressed:sub(v2_chunk_size + 1)
 	end
 	v2_channel:send_all("E" .. compressed)
-
-	-- No point staying in the v2 mod channel now that SSCSMs are sent
-	v2_channel:leave()
-	v2_mod_channels[sender] = nil
 end)
 
 core.register_on_joinplayer(function(player)
@@ -340,6 +337,13 @@ sscsm.register_on_com_receive("sscsm:com_test", function(name, msg)
 	if type(msg) ~= "table" or msg.flags ~= flags or has_sscsms[name] then
 		return
 	end
+
+	-- We can leave the mod channel if mods load
+	if v2_mod_channels[name] then
+		v2_mod_channels[name]:leave()
+		v2_mod_channels[name] = nil
+	end
+
 	has_sscsms[name] = true
 	for _, func in ipairs(registered_on_loaded) do
 		func(name)
