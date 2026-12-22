@@ -84,8 +84,6 @@ void AsyncEngine::initialize(unsigned int numEngines)
 			autoscaleMaxWorkers -= 2;
 		infostream << "AsyncEngine: using at most " << autoscaleMaxWorkers
 			<< " threads with automatic scaling" << std::endl;
-
-		addWorkerThread();
 	} else {
 		for (unsigned int i = 0; i < numEngines; i++)
 			addWorkerThread();
@@ -204,10 +202,18 @@ void AsyncEngine::stepJobResults(lua_State *L)
 
 void AsyncEngine::stepAutoscale()
 {
-	if (workerThreads.size() >= autoscaleMaxWorkers)
+	if (!workerThreads.empty() && workerThreads.size() >= autoscaleMaxWorkers)
 		return;
 
 	MutexAutoLock autolock(jobQueueMutex);
+
+	// 0) The first thread waits for the first job, as each holds a copy of all definitions.
+	// With files of mods to load it starts at once, to show their errors at startup
+	if (workerThreads.empty()) {
+		if (!jobQueue.empty() || (server && !server->m_async_init_files.empty()))
+			addWorkerThread();
+		return;
+	}
 
 	// 2) If the timer elapsed, check again
 	if (autoscaleTimer && porting::getTimeMs() >= autoscaleTimer) {

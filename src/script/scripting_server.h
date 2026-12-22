@@ -51,6 +51,9 @@ public:
 
 	// use ScriptApiBase::loadMod() to load mods
 
+	// Save globals to transfer to the async threads
+	void saveAsyncGlobals();
+
 	// Initialize async engine, call this AFTER loading all mods
 	void initAsync();
 
