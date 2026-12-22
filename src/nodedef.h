@@ -177,7 +177,6 @@ public:
 	int node_texture_size;
 	bool opaque_water;
 	bool connected_glass;
-	bool enable_mesh_cache;
 	bool enable_minimap;
 
 	TextureSettings() = default;
@@ -336,7 +335,7 @@ struct ContentFeatures
 	enum NodeDrawType drawtype;
 	std::string mesh;
 #ifndef SERVER
-	scene::IMesh *mesh_ptr[24];
+	scene::IMesh *mesh_ptr;
 	video::SColor minimap_color;
 #endif
 	float visual_scale; // Misc. scale parameter

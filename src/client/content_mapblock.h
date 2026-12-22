@@ -67,9 +67,6 @@ public:
 	const NodeDefManager *nodedef;
 	scene::IMeshManipulator *meshmanip;
 
-// options
-	bool enable_mesh_cache;
-
 // current node
 	v3s16 blockpos_nodes;
 	v3s16 p;

@@ -68,8 +68,6 @@ MapblockMeshGenerator::MapblockMeshGenerator(MeshMakeData *input, MeshCollector 
 	meshmanip(mm),
 	blockpos_nodes(data->m_blockpos * MAP_BLOCKSIZE)
 {
-	enable_mesh_cache = g_settings->getBool("enable_mesh_cache") &&
-		!data->m_smooth_lighting; // Mesh cache is not supported with smooth lighting
 }
 
 void MapblockMeshGenerator::useTile(int index, u8 set_flags, u8 reset_flags, bool special)
@@ -1462,28 +1460,22 @@ void MapblockMeshGenerator::drawMeshNode()
 	} else if (f->param_type_2 == CPT2_WALLMOUNTED ||
 			f->param_type_2 == CPT2_COLORED_WALLMOUNTED) {
 		// Convert wallmounted to 6dfacedir.
-		// When cache enabled, it is already converted.
-		facedir = n.getWallMounted(nodedef);
-		if (!enable_mesh_cache) {
-			facedir = wallmountedToFacedir(facedir);
-		}
+		facedir = wallmountedToFacedir(n.getWallMounted(nodedef));
 	} else if (f->param_type_2 == CPT2_DEGROTATE ||
 			f->param_type_2 == CPT2_COLORED_DEGROTATE) {
 		degrotate = n.getDegRotate(nodedef);
 	}
 
-	// f->mesh_ptr has 24 elements
 	if (facedir > 23)
 		facedir = 0;
 
-	if (!data->m_smooth_lighting && f->mesh_ptr[facedir] && !degrotate) {
-		// use cached meshes
+	if (!data->m_smooth_lighting && f->mesh_ptr && !facedir && !degrotate) {
 		private_mesh = false;
-		mesh = f->mesh_ptr[facedir];
-	} else if (f->mesh_ptr[0]) {
-		// no cache, clone and rotate mesh
+		mesh = f->mesh_ptr;
+	} else if (f->mesh_ptr) {
+		// clone and rotate mesh
 		private_mesh = true;
-		mesh = cloneMesh(f->mesh_ptr[0]);
+		mesh = cloneMesh(f->mesh_ptr);
 		if (facedir)
 			rotateMeshBy6dFacedir(mesh, facedir);
 		else if (degrotate)
