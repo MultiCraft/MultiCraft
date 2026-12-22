@@ -828,21 +828,7 @@ ShaderInfo ShaderSource::generateShader(const std::string &name,
 	}
 	shaderinfo.material = shaderinfo.base_material;
 
-	bool enable_shaders = g_settings->getBool("enable_shaders");
-	if (!enable_shaders)
-		return shaderinfo;
-
 	video::IVideoDriver *driver = RenderingEngine::get_video_driver();
-	if (!driver->queryFeature(video::EVDF_ARB_GLSL)) {
-		// The setting outlives a driver change, so say so once and keep the fixed pipeline
-		static bool warned = false;
-		if (!warned) {
-			warned = true;
-			errorstream << "Shaders are enabled but GLSL is not supported by the driver"
-				    << std::endl;
-		}
-		return shaderinfo;
-	}
 	video::IGPUProgrammingServices *gpu = driver->getGPUProgrammingServices();
 
 	// Create shaders header

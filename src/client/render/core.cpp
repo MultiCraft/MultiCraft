@@ -40,8 +40,7 @@ RenderingCore::RenderingCore(IrrlichtDevice *_device, Client *_client, Hud *_hud
 
 	// Only these drivers draw the shadows
 	const video::E_DRIVER_TYPE type = driver->getDriverType();
-	if (g_settings->getBool("enable_shaders") &&
-			g_settings->getBool("enable_dynamic_shadows") &&
+	if (g_settings->getBool("enable_dynamic_shadows") &&
 			(type == video::EDT_OPENGL || type == video::EDT_METAL)) {
 		shadow_renderer = new ShadowRenderer(device, client);
 	}

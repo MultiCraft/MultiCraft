@@ -313,7 +313,6 @@ void ClientMap::updateDrawBufs(video::IVideoDriver *driver)
 	*/
 	const float animation_time = m_client->getAnimationTime();
 	const int crack = m_client->getCrackLevel();
-	const u32 daynight_ratio = m_client->getEnv().getDayNightRatio();
 
 	const v3f camera_position = m_camera_position;
 	const v3f camera_direction = m_camera_direction;
@@ -350,8 +349,7 @@ void ClientMap::updateDrawBufs(video::IVideoDriver *driver)
 			if (mapBlockMesh->isAnimationForced() || !faraway ||
 					mesh_animate_count < (m_control.range_all ? 200 : 50)) {
 
-				bool animated = mapBlockMesh->animate(faraway, animation_time,
-					crack, daynight_ratio);
+				bool animated = mapBlockMesh->animate(faraway, animation_time, crack);
 				if (animated)
 					mesh_animate_count++;
 			} else {

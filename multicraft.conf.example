@@ -191,7 +191,6 @@
 #    -    sidebyside: split screen side by side.
 #    -    crossview: Cross-eyed 3d
 #    -    pageflip: quadbuffer based 3d.
-#    Note that the interlaced mode requires shaders to be enabled.
 #    type: enum values: none, anaglyph, interlaced, topbottom, sidebyside, crossview, pageflip
 # 3d_mode = none
 
@@ -356,19 +355,12 @@
 #    This algorithm smooths out the 3D viewport while keeping the image sharp,
 #    but it doesn't affect the insides of textures
 #    (which is especially noticeable with transparent textures).
-#    Visible spaces appear between nodes when shaders are disabled.
 #    If set to 0, MSAA is disabled.
 #    A restart is required after changing this option.
 #    type: enum values: 0, 1, 2, 4, 8, 16
 # fsaa = 0
 
 ## Shaders
-
-#    Shaders allow advanced visual effects and may increase performance on some video
-#    cards.
-#    This only works with the OpenGL video backend.
-#    type: bool
-# enable_shaders = true
 
 ### Tone Mapping
 
@@ -382,17 +374,14 @@
 ### Waving Nodes
 
 #    Set to true to enable waving leaves.
-#    Requires shaders to be enabled.
 #    type: bool
 # enable_waving_leaves = false
 
 #    Set to true to enable waving plants.
-#    Requires shaders to be enabled.
 #    type: bool
 # enable_waving_plants = false
 
 #    Set to true to enable waving liquids (like water).
-#    Requires shaders to be enabled.
 #    type: bool
 # enable_waving_water = false
 
@@ -418,7 +407,6 @@
 ### Dynamic shadows
 
 #    Set to true to enable Shadow Mapping.
-#    Requires shaders to be enabled.
 #    type: bool
 # enable_dynamic_shadows = false
 

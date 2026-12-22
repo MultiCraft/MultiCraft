@@ -172,22 +172,6 @@ local function formspec(tabview, name, tabdata)
 		"box[8,0;3.75,4.5;#999999]"
 
 	local video_driver = core.settings:get("video_driver")
-	local shaders_enabled = core.settings:get_bool("enable_shaders")
-	if video_driver == "opengl" then
-		tab_string = tab_string ..
-			"checkbox[8.25,0;cb_shaders;" .. fgettext("Shaders") .. ";"
-					.. tostring(shaders_enabled) .. "]"
-	elseif video_driver == "ogles2" or video_driver == "angle" then
-		tab_string = tab_string ..
-			"checkbox[8.25,0;cb_shaders;" .. fgettext("Shaders (experimental)") .. ";"
-					.. tostring(shaders_enabled) .. "]"
-	elseif video_driver ~= "metal" and video_driver ~= "vulkan" then
-		core.settings:set_bool("enable_shaders", false)
-		shaders_enabled = false
-		tab_string = tab_string ..
-			"label[8.38,0.2;" .. core.colorize("#888888",
-					fgettext("Shaders (unavailable)")) .. "]"
-	end
 
 	tab_string = tab_string ..
 		"button[8,4.75;3.95,1;btn_change_keys;"
@@ -211,40 +195,26 @@ local function formspec(tabview, name, tabdata)
 					.. dump(core.settings:get_bool("autosave_screensize")) .. "]"
 	end
 
-	if shaders_enabled then
-		tab_string = tab_string ..
-			"checkbox[8.25,0.5;cb_tonemapping;" .. fgettext("Tone Mapping") .. ";"
-					.. dump(core.settings:get_bool("tone_mapping")) .. "]" ..
-			"checkbox[8.25,1;cb_waving_water;" .. fgettext("Waving Liquids") .. ";"
-					.. dump(core.settings:get_bool("enable_waving_water")) .. "]" ..
-			"checkbox[8.25,1.5;cb_waving_leaves;" .. fgettext("Waving Leaves") .. ";"
-					.. dump(core.settings:get_bool("enable_waving_leaves")) .. "]" ..
-			"checkbox[8.25,2;cb_waving_plants;" .. fgettext("Waving Plants") .. ";"
-					.. dump(core.settings:get_bool("enable_waving_plants")) .. "]"
+	tab_string = tab_string ..
+		"checkbox[8.25,0.5;cb_tonemapping;" .. fgettext("Tone Mapping") .. ";"
+				.. dump(core.settings:get_bool("tone_mapping")) .. "]" ..
+		"checkbox[8.25,1;cb_waving_water;" .. fgettext("Waving Liquids") .. ";"
+				.. dump(core.settings:get_bool("enable_waving_water")) .. "]" ..
+		"checkbox[8.25,1.5;cb_waving_leaves;" .. fgettext("Waving Leaves") .. ";"
+				.. dump(core.settings:get_bool("enable_waving_leaves")) .. "]" ..
+		"checkbox[8.25,2;cb_waving_plants;" .. fgettext("Waving Plants") .. ";"
+				.. dump(core.settings:get_bool("enable_waving_plants")) .. "]"
 
-		if video_driver == "opengl" then
-			tab_string = tab_string ..
-				"label[8.25,2.8;" .. fgettext("Dynamic shadows:") .. "]" ..
-				"label[8.25,3.2;" .. fgettext("(game support required)") .. "]" ..
-					"dropdown[8.25,3.7;3.5;dd_shadows;" .. dd_options.shadow_levels[1] .. ";"
-					.. getSettingIndex.ShadowMapping() .. "]"
-		else
-			tab_string = tab_string ..
-				"label[8.38,2.7;" .. core.colorize("#888888",
-					fgettext("Dynamic shadows")) .. "]"
-		end
+	if video_driver == "opengl" then
+		tab_string = tab_string ..
+			"label[8.25,2.8;" .. fgettext("Dynamic shadows:") .. "]" ..
+			"label[8.25,3.2;" .. fgettext("(game support required)") .. "]" ..
+				"dropdown[8.25,3.7;3.5;dd_shadows;" .. dd_options.shadow_levels[1] .. ";"
+				.. getSettingIndex.ShadowMapping() .. "]"
 	else
 		tab_string = tab_string ..
-			"label[8.38,0.7;" .. core.colorize("#888888",
-					fgettext("Tone Mapping")) .. "]" ..
-			"label[8.38,1.2;" .. core.colorize("#888888",
-					fgettext("Waving Liquids")) .. "]" ..
-			"label[8.38,1.7;" .. core.colorize("#888888",
-					fgettext("Waving Leaves")) .. "]" ..
-			"label[8.38,2.2;" .. core.colorize("#888888",
-					fgettext("Waving Plants")) .. "]"..
 			"label[8.38,2.7;" .. core.colorize("#888888",
-					fgettext("Dynamic shadows")) .. "]"
+				fgettext("Dynamic shadows")) .. "]"
 	end
 
 	return tab_string
@@ -283,10 +253,6 @@ local function handle_settings_buttons(this, fields, tabname, tabdata)
 	end
 	if fields["cb_autosave_screensize"] then
 		core.settings:set("autosave_screensize", fields["cb_autosave_screensize"])
-		return true
-	end
-	if fields["cb_shaders"] then
-		core.settings:set("enable_shaders", fields["cb_shaders"])
 		return true
 	end
 	if fields["cb_tonemapping"] then

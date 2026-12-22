@@ -488,7 +488,7 @@ void GameGlobalShaderConstantSetter::updateFrameConstants()
 
 	const u32 daynight_ratio = m_client
 			? m_client->getEnv().getDayNightRatio()
-			: time_to_daynight_ratio(GUIEngine::g_timeofday * 24000.0f, true);
+			: time_to_daynight_ratio(GUIEngine::g_timeofday * 24000.0f);
 
 	video::SColorf sunlight;
 	get_sunlight_color(&sunlight, daynight_ratio);
@@ -1054,9 +1054,7 @@ bool Game::startup(bool *kill,
 	device                    = m_rendering_engine->get_raw_device();
 	video::IVideoDriver *run_driver = device->getVideoDriver();
 	actionstream << "Video driver "
-			<< RenderingEngine::getVideoDriverInfo(run_driver->getDriverType()).name
-			<< ", shaders " << (g_settings->getBool("enable_shaders") ? "on" : "off")
-			<< ", GLSL " << (run_driver->queryFeature(video::EVDF_ARB_GLSL) ? "yes" : "no") << std::endl;
+			<< RenderingEngine::getVideoDriverInfo(run_driver->getDriverType()).name << std::endl;
 	this->kill                = kill;
 	this->error_message       = &error_message;
 	reconnect_requested       = reconnect;

@@ -35,9 +35,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 	MeshMakeData
 */
 
-MeshMakeData::MeshMakeData(Client *client, bool use_shaders):
-	m_client(client),
-	m_use_shaders(use_shaders)
+MeshMakeData::MeshMakeData(Client *client):
+	m_client(client)
 {}
 
 void MeshMakeData::fillBlockDataBegin(const v3s16 &blockpos)
@@ -857,7 +856,6 @@ static void updateFastFaceRow(
 		std::vector<FastFace> &dest)
 {
 	static thread_local const bool waving_liquids =
-		g_settings->getBool("enable_shaders") &&
 		g_settings->getBool("enable_waving_water");
 
 	static thread_local const bool force_not_tiling =
@@ -989,20 +987,6 @@ static void updateAllFastFaceRows(MeshMakeData *data,
 				dest);
 }
 
-static void applyTileColor(PreMeshBuffer &pmb)
-{
-	video::SColor tc = pmb.layer.color;
-	if (tc == video::SColor(0xFFFFFFFF))
-		return;
-	for (video::S3DVertex &vertex : pmb.vertices) {
-		video::SColor *c = &vertex.Color;
-		c->set(c->getAlpha(),
-			c->getRed() * tc.getRed() / 255,
-			c->getGreen() * tc.getGreen() / 255,
-			c->getBlue() * tc.getBlue() / 255);
-	}
-}
-
 /*
 	MapBlockMesh
 */
@@ -1011,43 +995,40 @@ void MapBlockMeshBuffer::pack()
 {
 	m_packed.assign(Vertices.const_pointer(), Vertices.const_pointer() + Vertices.size());
 	Vertices.clear();
-	m_is_packed = true;
 }
 
 video::E_VERTEX_TYPE MapBlockMeshBuffer::getVertexType() const
 {
-	return m_is_packed ? video::EVT_STANDARD_PACKED : video::EVT_STANDARD;
+	return video::EVT_STANDARD_PACKED;
 }
 
 const void *MapBlockMeshBuffer::getVertices() const
 {
-	return m_is_packed ? (const void *)m_packed.data() : scene::SMeshBuffer::getVertices();
+	return m_packed.data();
 }
 
 void *MapBlockMeshBuffer::getVertices()
 {
-	return m_is_packed ? (void *)m_packed.data() : scene::SMeshBuffer::getVertices();
+	return m_packed.data();
 }
 
 u32 MapBlockMeshBuffer::getVertexCount() const
 {
-	return m_is_packed && !Released ? m_packed.size() : scene::SMeshBuffer::getVertexCount();
+	return Released ? ReleasedVertices : m_packed.size();
 }
 
 const v3f &MapBlockMeshBuffer::getPosition(u32 i) const
 {
-	return m_is_packed ? m_packed[i].Pos : scene::SMeshBuffer::getPosition(i);
+	return m_packed[i].Pos;
 }
 
 v3f &MapBlockMeshBuffer::getPosition(u32 i)
 {
-	return m_is_packed ? m_packed[i].Pos : scene::SMeshBuffer::getPosition(i);
+	return m_packed[i].Pos;
 }
 
 bool MapBlockMeshBuffer::releaseData()
 {
-	if (!m_is_packed)
-		return scene::SMeshBuffer::releaseData();
 	if (!Releasable || Released)
 		return Released;
 	ReleasedVertices = m_packed.size();
@@ -1063,14 +1044,12 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 	m_tsrc(data->m_client->getTextureSource()),
 	m_shdrsrc(data->m_client->getShaderSource()),
 	m_animation_force_timer(0), // force initial animation
-	m_last_crack(-1),
-	m_last_daynight_ratio((u32) -1)
+	m_last_crack(-1)
 {
 	m_camera_offset = camera_offset;
 
 	for (auto &m : m_mesh)
 		m = new scene::SMesh();
-	m_enable_shaders = data->m_use_shaders;
 
 	if (data->m_client->getMinimap()) {
 		m_minimap_mapblock = new MinimapMapblock;
@@ -1145,9 +1124,6 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 		{
 			PreMeshBuffer &p = collector.prebuffers[layer][i];
 
-			if (!m_enable_shaders)
-				applyTileColor(p);
-
 			// Generate animation data
 			// - Cracks
 			if (p.layer.material_flags & MATERIAL_FLAG_CRACK) {
@@ -1187,30 +1163,6 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 				p.layer.texture = (*p.layer.frames)[0].texture;
 			}
 
-			if (!m_enable_shaders) {
-				// Extract colors for day-night animation
-				// Dummy sunlight to handle non-sunlit areas
-				video::SColorf sunlight;
-				get_sunlight_color(&sunlight, 0);
-
-				std::map<u32, video::SColor> colors;
-				const u32 vertex_count = p.vertices.size();
-				for (u32 j = 0; j < vertex_count; j++) {
-					video::SColor *vc = &p.vertices[j].Color;
-					video::SColor copy = *vc;
-					if (vc->getAlpha() == 0) // No sunlight - no need to animate
-						final_color_blend(vc, copy, sunlight); // Finalize color
-					else // Record color to animate
-						colors[j] = copy;
-
-					// The sunlight ratio has been stored,
-					// delete alpha (for the final rendering).
-					vc->setAlpha(255);
-				}
-				if (!colors.empty())
-					m_daynight_diffs[{layer, i}] = std::move(colors);
-			}
-
 			// Create material
 			video::SMaterial material;
 			material.setFlag(video::EMF_LIGHTING, false);
@@ -1219,14 +1171,10 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 			material.setFlag(video::EMF_FOG_ENABLE, true);
 			material.setTexture(0, p.layer.texture);
 
-			if (m_enable_shaders) {
-				material.MaterialType = m_shdrsrc->getShaderInfo(
-						p.layer.shader_id).material;
-				material.DiffuseColor = p.layer.color;
-				p.layer.applyMaterialOptionsWithShaders(material);
-			} else {
-				p.layer.applyMaterialOptions(material);
-			}
+			material.MaterialType = m_shdrsrc->getShaderInfo(
+					p.layer.shader_id).material;
+			material.DiffuseColor = p.layer.color;
+			p.layer.applyMaterialOptionsWithShaders(material);
 
 			scene::SMesh *mesh = (scene::SMesh *)m_mesh[layer];
 
@@ -1239,12 +1187,10 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 
 			MapBlockMeshBuffer *buf = new MapBlockMeshBuffer();
 			buf->Material = material;
-			// Without shaders animate() writes the vertices, so the driver may not take them
-			buf->setReleasable(m_enable_shaders);
+			buf->setReleasable(true);
 			buf->append(&p.vertices[0], p.vertices.size(),
 				&p.indices[0], p.indices.size());
-			if (buf->Releasable)
-				buf->pack();
+			buf->pack();
 			mesh->addMeshBuffer(buf);
 			buf->drop();
 		}
@@ -1260,7 +1206,6 @@ MapBlockMesh::MapBlockMesh(MeshMakeData *data, v3s16 camera_offset):
 	// Check if animation is required for this mesh
 	m_has_animation =
 		!m_crack_materials.empty() ||
-		!m_daynight_diffs.empty() ||
 		!m_animation_info.empty();
 }
 
@@ -1276,8 +1221,7 @@ MapBlockMesh::~MapBlockMesh()
 	delete m_minimap_mapblock;
 }
 
-bool MapBlockMesh::animate(bool faraway, float time, int crack,
-	u32 daynight_ratio)
+bool MapBlockMesh::animate(bool faraway, float time, int crack)
 {
 	if (!m_has_animation) {
 		m_animation_force_timer = 100000;
@@ -1329,25 +1273,6 @@ bool MapBlockMesh::animate(bool faraway, float time, int crack,
 
 		const FrameSpec &frame = (*tile.frames)[frameno];
 		buf->getMaterial().setTexture(0, frame.texture);
-	}
-
-	// Day-night transition
-	if (!m_enable_shaders && (daynight_ratio != m_last_daynight_ratio)) {
-		// Force reload mesh to VBO
-		for (scene::IMesh *m : m_mesh)
-			m->setDirty();
-		video::SColorf day_color;
-		get_sunlight_color(&day_color, daynight_ratio);
-
-		for (auto &daynight_diff : m_daynight_diffs) {
-			scene::IMeshBuffer *buf = m_mesh[daynight_diff.first.first]->
-				getMeshBuffer(daynight_diff.first.second);
-			video::S3DVertex *vertices = (video::S3DVertex *)buf->getVertices();
-			for (const auto &j : daynight_diff.second)
-				final_color_blend(&(vertices[j.first].Color), j.second,
-						day_color);
-		}
-		m_last_daynight_ratio = daynight_ratio;
 	}
 
 	return true;

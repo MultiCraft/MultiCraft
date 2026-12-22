@@ -208,7 +208,6 @@ enable_particles (Digging particles) bool true
 #    -    sidebyside: split screen side by side.
 #    -    crossview: Cross-eyed 3d
 #    -    pageflip: quadbuffer based 3d.
-#    Note that the interlaced mode requires shaders to be enabled.
 3d_mode (3D mode) enum none none,anaglyph,interlaced,topbottom,sidebyside,crossview,pageflip
 
 #    Strength of 3D mode parallax.
@@ -344,18 +343,12 @@ texture_min_size (Minimum texture size) int 64 1 32768
 #    This algorithm smooths out the 3D viewport while keeping the image sharp,
 #    but it doesn't affect the insides of textures
 #    (which is especially noticeable with transparent textures).
-#    Visible spaces appear between nodes when shaders are disabled.
 #    If set to 0, MSAA is disabled.
 #    A restart is required after changing this option.
 fsaa (FSAA) enum 0 0,1,2,4,8,16
 
 
 [*Shaders]
-
-#    Shaders allow advanced visual effects and may increase performance on some video
-#    cards.
-#    This only works with the OpenGL video backend.
-enable_shaders (Shaders) bool true
 
 [**Tone Mapping]
 
@@ -368,15 +361,12 @@ tone_mapping (Filmic tone mapping) bool false
 [**Waving Nodes]
 
 #    Set to true to enable waving leaves.
-#    Requires shaders to be enabled.
 enable_waving_leaves (Waving leaves) bool false
 
 #    Set to true to enable waving plants.
-#    Requires shaders to be enabled.
 enable_waving_plants (Waving plants) bool false
 
 #    Set to true to enable waving liquids (like water).
-#    Requires shaders to be enabled.
 enable_waving_water (Waving liquids) bool false
 
 #    The maximum height of the surface of waving liquids.
@@ -398,7 +388,6 @@ water_wave_speed (Waving liquids wave speed) float 5.0
 [**Dynamic shadows]
 
 #    Set to true to enable Shadow Mapping.
-#    Requires shaders to be enabled.
 enable_dynamic_shadows (Dynamic shadows) bool false
 
 #    Set the shadow strength gamma.

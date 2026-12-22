@@ -208,7 +208,6 @@ WieldMeshSceneNode::WieldMeshSceneNode(scene::ISceneManager *mgr, s32 id, bool l
 	m_material_type(video::EMT_TRANSPARENT_ALPHA_CHANNEL_REF),
 	m_lighting(lighting)
 {
-	m_enable_shaders = g_settings->getBool("enable_shaders");
 	m_anisotropic_filter = g_settings->getBool("anisotropic_filter");
 	m_bilinear_filter = g_settings->getBool("bilinear_filter");
 	m_trilinear_filter = g_settings->getBool("trilinear_filter");
@@ -307,7 +306,7 @@ static scene::SMesh *createSpecialNodeMesh(Client *client, MapNode n,
 	std::vector<ItemPartColor> *colors, const ContentFeatures &f,
 	std::string const shader_name = {})
 {
-	MeshMakeData mesh_make_data(client, false);
+	MeshMakeData mesh_make_data(client);
 	MeshCollector collector;
 	mesh_make_data.setSmoothLighting(false);
 	MapblockMeshGenerator gen(&mesh_make_data, &collector,
@@ -386,10 +385,8 @@ void WieldMeshSceneNode::buildMesh(const ItemStack &item, Client *client, bool c
 
 	scene::SMesh *mesh = nullptr;
 
-	if (m_enable_shaders) {
-		u32 shader_id = shdrsrc->getShader("object_shader", TILE_MATERIAL_BASIC, NDT_NORMAL);
-		m_material_type = shdrsrc->getShaderInfo(shader_id).material;
-	}
+	u32 shader_id = shdrsrc->getShader("object_shader", TILE_MATERIAL_BASIC, NDT_NORMAL);
+	m_material_type = shdrsrc->getShaderInfo(shader_id).material;
 
 	m_colors.clear();
 
@@ -538,12 +535,7 @@ void WieldMeshSceneNode::setColor(video::SColor c)
 			bc.getRed() * red / 255,
 			bc.getGreen() * green / 255,
 			bc.getBlue() * blue / 255);
-		scene::IMeshBuffer *buf = mesh->getMeshBuffer(j);
-
-		if (m_enable_shaders)
-			setMeshBufferColor(buf, buffercolor);
-		else
-			colorizeMeshBuffer(buf, &buffercolor);
+		setMeshBufferColor(mesh->getMeshBuffer(j), buffercolor);
 	}
 }
 
@@ -552,14 +544,9 @@ void WieldMeshSceneNode::setNodeLightColor(video::SColor color)
 	if (!m_meshnode)
 		return;
 
-	if (m_enable_shaders) {
-		for (u32 i = 0; i < m_meshnode->getMaterialCount(); ++i) {
-			video::SMaterial &material = m_meshnode->getMaterial(i);
-			material.EmissiveColor = color;
-		}
-	}
-	else {
-		setColor(color);
+	for (u32 i = 0; i < m_meshnode->getMaterialCount(); ++i) {
+		video::SMaterial &material = m_meshnode->getMaterial(i);
+		material.EmissiveColor = color;
 	}
 }
 

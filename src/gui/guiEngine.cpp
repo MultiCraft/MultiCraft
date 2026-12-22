@@ -311,7 +311,7 @@ void GUIEngine::run()
 		{
 			m_cloud.camera->setAspectRatio((float)(current_screen_size.Width) / current_screen_size.Height);
 			if (g_menusky) {
-				u32 daynight_ratio = time_to_daynight_ratio(g_timeofday * 24000.0f, true);
+				u32 daynight_ratio = time_to_daynight_ratio(g_timeofday * 24000.0f);
 				float time_brightness = decode_light_f((float)daynight_ratio / 1000.0);
 				g_menusky->update(g_timeofday, time_brightness, time_brightness, true, CAMERA_MODE_FIRST, 3, 0);
 				g_menusky->render();

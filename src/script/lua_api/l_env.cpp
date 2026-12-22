@@ -403,7 +403,7 @@ int ModApiEnvMod::l_get_node_light(lua_State *L)
 	if(lua_isnumber(L, 2))
 		time_of_day = 24000.0 * lua_tonumber(L, 2);
 	time_of_day %= 24000;
-	u32 dnr = time_to_daynight_ratio(time_of_day, true);
+	u32 dnr = time_to_daynight_ratio(time_of_day);
 
 	bool is_position_ok;
 	MapNode n = env->getMap().getNode(pos, &is_position_ok);
@@ -445,7 +445,7 @@ int ModApiEnvMod::l_get_natural_light(lua_State *L)
 	} else {
 		time_of_day = env->getTimeOfDay();
 	}
-	u32 dnr = time_to_daynight_ratio(time_of_day, true);
+	u32 dnr = time_to_daynight_ratio(time_of_day);
 
 	// If it's the same as the artificial light, the sunlight needs to be
 	// searched for because the value may not emanate from the sun

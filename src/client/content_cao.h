@@ -130,8 +130,6 @@ private:
 	bool m_is_visible = false;
 	// Material
 	video::E_MATERIAL_TYPE m_material_type;
-	// Settings
-	bool m_enable_shaders = false;
 
 	bool visualExpiryRequired(const ObjectProperties &newprops) const;
 

@@ -103,12 +103,10 @@ Hud::Hud(Client *client, LocalPlayer *player,
 
 	if (m_mode != HIGHLIGHT_HALO) {
 		m_selection_material.MaterialType = video::EMT_SOLID;
-	} else if (g_settings->getBool("enable_shaders")) {
+	} else {
 		IShaderSource *shdrsrc = client->getShaderSource();
 		u16 shader_id = shdrsrc->getShader("selection_shader", TILE_MATERIAL_ALPHA);
 		m_selection_material.MaterialType = shdrsrc->getShaderInfo(shader_id).material;
-	} else {
-		m_selection_material.MaterialType = video::EMT_TRANSPARENT_ALPHA_CHANNEL;
 	}
 
 	if (m_mode == HIGHLIGHT_BOX) {

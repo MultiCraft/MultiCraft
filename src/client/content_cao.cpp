@@ -357,8 +357,6 @@ void GenericCAO::initialize(const std::string &data)
 {
 	infostream<<"GenericCAO: Got init data"<<std::endl;
 	processInitData(data);
-
-	m_enable_shaders = g_settings->getBool("enable_shaders");
 }
 
 void GenericCAO::processInitData(const std::string &data)
@@ -626,23 +624,18 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 
 	infostream << "GenericCAO::addToScene(): " << m_prop.visual << std::endl;
 
-	if (m_enable_shaders) {
-		IShaderSource *shader_source = m_client->getShaderSource();
-		MaterialType material_type;
+	IShaderSource *shader_source = m_client->getShaderSource();
+	MaterialType material_type;
 
-		if (m_prop.shaded && m_prop.glow == 0)
-			material_type = (m_prop.use_texture_alpha) ?
-				TILE_MATERIAL_ALPHA : TILE_MATERIAL_BASIC;
-		else
-			material_type = (m_prop.use_texture_alpha) ?
-				TILE_MATERIAL_PLAIN_ALPHA : TILE_MATERIAL_PLAIN;
+	if (m_prop.shaded && m_prop.glow == 0)
+		material_type = (m_prop.use_texture_alpha) ?
+			TILE_MATERIAL_ALPHA : TILE_MATERIAL_BASIC;
+	else
+		material_type = (m_prop.use_texture_alpha) ?
+			TILE_MATERIAL_PLAIN_ALPHA : TILE_MATERIAL_PLAIN;
 
-		u32 shader_id = shader_source->getShader("object_shader", material_type, NDT_NORMAL);
-		m_material_type = shader_source->getShaderInfo(shader_id).material;
-	} else {
-		m_material_type = (m_prop.use_texture_alpha) ?
-			video::EMT_TRANSPARENT_ALPHA_CHANNEL : video::EMT_TRANSPARENT_ALPHA_CHANNEL_REF;
-	}
+	u32 shader_id = shader_source->getShader("object_shader", material_type, NDT_NORMAL);
+	m_material_type = shader_source->getShaderInfo(shader_id).material;
 
 	auto grabMatrixNode = [this] {
 		m_matrixnode = m_smgr->addDummyTransformationSceneNode();
@@ -655,10 +648,8 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 		node->setMaterialFlag(video::EMF_FOG_ENABLE, true);
 		node->setMaterialType(m_material_type);
 
-		if (m_enable_shaders) {
-			node->setMaterialFlag(video::EMF_GOURAUD_SHADING, false);
-			node->setMaterialFlag(video::EMF_NORMALIZE_NORMALS, true);
-		}
+		node->setMaterialFlag(video::EMF_GOURAUD_SHADING, false);
+		node->setMaterialFlag(video::EMF_NORMALIZE_NORMALS, true);
 	};
 
 	if (m_prop.visual == "sprite") {
@@ -707,11 +698,9 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 			buf->getMaterial().setFlag(video::EMF_FOG_ENABLE, true);
 			buf->getMaterial().MaterialType = m_material_type;
 
-			if (m_enable_shaders) {
-				buf->getMaterial().EmissiveColor = c;
-				buf->getMaterial().setFlag(video::EMF_GOURAUD_SHADING, false);
-				buf->getMaterial().setFlag(video::EMF_NORMALIZE_NORMALS, true);
-			}
+			buf->getMaterial().EmissiveColor = c;
+			buf->getMaterial().setFlag(video::EMF_GOURAUD_SHADING, false);
+			buf->getMaterial().setFlag(video::EMF_NORMALIZE_NORMALS, true);
 
 			// Add to mesh
 			mesh->addMeshBuffer(buf);
@@ -738,11 +727,9 @@ void GenericCAO::addToScene(ITextureSource *tsrc, scene::ISceneManager *smgr)
 			buf->getMaterial().setFlag(video::EMF_FOG_ENABLE, true);
 			buf->getMaterial().MaterialType = m_material_type;
 
-			if (m_enable_shaders) {
-				buf->getMaterial().EmissiveColor = c;
-				buf->getMaterial().setFlag(video::EMF_GOURAUD_SHADING, false);
-				buf->getMaterial().setFlag(video::EMF_NORMALIZE_NORMALS, true);
-			}
+			buf->getMaterial().EmissiveColor = c;
+			buf->getMaterial().setFlag(video::EMF_GOURAUD_SHADING, false);
+			buf->getMaterial().setFlag(video::EMF_NORMALIZE_NORMALS, true);
 
 			// Add to mesh
 			mesh->addMeshBuffer(buf);
@@ -897,8 +884,6 @@ void GenericCAO::updateLight(u32 day_night_ratio)
 	light_at_pos = (light_at_pos & 0xff) | (night << 8);
 
 	video::SColor light = encode_light(light_at_pos, m_prop.glow);
-	if (!m_enable_shaders)
-		final_color_blend(&light, light_at_pos, day_night_ratio);
 
 	if (light != m_last_light) {
 		m_last_light = light;
@@ -914,29 +899,19 @@ void GenericCAO::setNodeLight(const video::SColor &light_color)
 		return;
 	}
 
-	if (m_enable_shaders) {
-		if (m_prop.visual == "upright_sprite") {
-			if (!m_meshnode)
-				return;
-			for (u32 i = 0; i < m_meshnode->getMaterialCount(); ++i)
-				m_meshnode->getMaterial(i).EmissiveColor = light_color;
-		} else {
-			scene::ISceneNode *node = getSceneNode();
-			if (!node)
-				return;
-
-			for (u32 i = 0; i < node->getMaterialCount(); ++i) {
-				video::SMaterial &material = node->getMaterial(i);
-				material.EmissiveColor = light_color;
-			}
-		}
+	if (m_prop.visual == "upright_sprite") {
+		if (!m_meshnode)
+			return;
+		for (u32 i = 0; i < m_meshnode->getMaterialCount(); ++i)
+			m_meshnode->getMaterial(i).EmissiveColor = light_color;
 	} else {
-		if (m_meshnode) {
-			setMeshColor(m_meshnode->getMesh(), light_color);
-		} else if (m_animated_meshnode) {
-			setAnimatedMeshColor(m_animated_meshnode, light_color);
-		} else if (m_spritenode) {
-			m_spritenode->setColor(light_color);
+		scene::ISceneNode *node = getSceneNode();
+		if (!node)
+			return;
+
+		for (u32 i = 0; i < node->getMaterialCount(); ++i) {
+			video::SMaterial &material = node->getMaterial(i);
+			material.EmissiveColor = light_color;
 		}
 	}
 }

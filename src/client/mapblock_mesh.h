@@ -44,9 +44,8 @@ struct MeshMakeData
 	bool m_smooth_lighting = false;
 
 	Client *m_client;
-	bool m_use_shaders;
 
-	MeshMakeData(Client *client, bool use_shaders);
+	MeshMakeData(Client *client);
 
 	/*
 		Copy block data manually (to allow optimizations by the caller)
@@ -99,7 +98,6 @@ struct MapBlockMeshBuffer : public scene::SMeshBuffer
 
 private:
 	std::vector<video::S3DVertexPacked> m_packed;
-	bool m_is_packed = false;
 };
 
 class MapBlockMesh
@@ -112,10 +110,9 @@ public:
 	// Main animation function, parameters:
 	//   faraway: whether the block is far away from the camera (~50 nodes)
 	//   time: the global animation time, 0 .. 60 (repeats every minute)
-	//   daynight_ratio: 0 .. 1000
 	//   crack: -1 .. CRACK_ANIMATION_LENGTH-1 (-1 for off)
 	// Returns true if anything has been changed.
-	bool animate(bool faraway, float time, int crack, u32 daynight_ratio);
+	bool animate(bool faraway, float time, int crack);
 
 	scene::IMesh *getMesh()
 	{
@@ -160,7 +157,6 @@ private:
 	ITextureSource *m_tsrc;
 	IShaderSource *m_shdrsrc;
 
-	bool m_enable_shaders;
 	v3s16 m_camera_offset;
 
 	// Must animate() be called before rendering?
@@ -177,14 +173,6 @@ private:
 	// Maps mesh and mesh buffer indices to TileSpecs
 	// Keys are pairs of (mesh index, buffer index in the mesh)
 	std::map<std::pair<u8, u32>, AnimationInfo> m_animation_info;
-
-	// Animation info: day/night transitions
-	// Last daynight_ratio value passed to animate()
-	u32 m_last_daynight_ratio;
-	// For each mesh and mesh buffer, stores pre-baked colors
-	// of sunlit vertices
-	// Keys are pairs of (mesh index, buffer index in the mesh)
-	std::map<std::pair<u8, u32>, std::map<u32, video::SColor > > m_daynight_diffs;
 };
 
 /*!
