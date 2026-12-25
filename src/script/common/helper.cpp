@@ -52,11 +52,11 @@ int LuaHelper::readParam(lua_State *L, int index)
 template <>
 float LuaHelper::readParam(lua_State *L, int index)
 {
-	lua_Number v = luaL_checknumber(L, index);
-	if (std::isnan(v) && std::isinf(v))
+	const float v = static_cast<float>(luaL_checknumber(L, index));
+	if (!std::isfinite(v))
 		throw LuaError("Invalid float value (NaN or infinity)");
 
-	return static_cast<float>(v);
+	return v;
 }
 
 template <>

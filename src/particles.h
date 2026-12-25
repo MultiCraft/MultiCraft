@@ -22,7 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <string>
 #include <sstream>
 #include <vector>
-#include <ctgmath>
+#include <cmath>
 #include <type_traits>
 #include "irrlichttypes_bloated.h"
 #include "tileanimation.h"

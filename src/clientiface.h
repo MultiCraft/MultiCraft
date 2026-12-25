@@ -355,7 +355,7 @@ public:
 	const std::string &getSysInfo() const { return m_sysinfo; }
 
 	void setSystemRAM(u32 ram) { m_system_ram = ram; }
-	const u32 getSystemRAM() const { return m_system_ram; }
+	u32 getSystemRAM() const { return m_system_ram; }
 
 	void setLangCode(const std::string &code) { m_lang_code = code; }
 	const std::string &getLangCode() const { return m_lang_code; }
