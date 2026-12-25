@@ -725,8 +725,10 @@ void *EmergeThread::run()
 		if (block)
 			modified_blocks[pos] = block;
 
-		if (!modified_blocks.empty())
+		if (!modified_blocks.empty()) {
+			MutexAutoLock envlock(m_server->m_env_mutex);
 			m_server->SetBlocksNotSent(modified_blocks);
+		}
 		modified_blocks.clear();
 
 #if defined(__ANDROID__) || defined(__APPLE__)
