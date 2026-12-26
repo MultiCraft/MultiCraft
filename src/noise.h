@@ -142,7 +142,6 @@ public:
 	u32 sy;
 	u32 sz;
 	float *noise_buf = nullptr;
-	float *gradient_buf = nullptr;
 	float *persist_buf = nullptr;
 	float *result = nullptr;
 
@@ -153,17 +152,15 @@ public:
 	void setSpreadFactor(v3f spread);
 	void setOctaves(int octaves);
 
-	void gradientMap2D(
-		float x, float y,
-		float step_x, float step_y,
-		s32 seed);
-	void gradientMap3D(
-		float x, float y, float z,
-		float step_x, float step_y, float step_z,
-		s32 seed);
+	float *perlinMap2D(float x, float y, float *persistence_map=NULL)
+	{
+		return perlinMap(v3f(x, y, 0), false, persistence_map);
+	}
 
-	float *perlinMap2D(float x, float y, float *persistence_map=NULL);
-	float *perlinMap3D(float x, float y, float z, float *persistence_map=NULL);
+	float *perlinMap3D(float x, float y, float z, float *persistence_map=NULL)
+	{
+		return perlinMap(v3f(x, y, z), true, persistence_map);
+	}
 
 	inline float *perlinMap2D_PO(float x, float xoff, float y, float yoff,
 		float *persistence_map=NULL)
@@ -187,8 +184,11 @@ public:
 private:
 	void allocBuffers();
 	void resizeNoiseBuf(bool is3d);
-	void updateResults(float g, float *gmap, const float *persistence_map,
-			size_t bufsize);
+	float *perlinMap(v3f pos, bool is3d, const float *persistence_map);
+	void addOctave(v3f pos, v3f step, s32 seed, float g, bool is3d,
+			const float *persistence_map);
+	void updateResults(float g, const float *persistence_map,
+			const float *a, const float *b, float t, size_t offset, size_t size);
 
 };
 

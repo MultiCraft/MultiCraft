@@ -24,6 +24,7 @@
  */
 
 #include <cmath>
+#include <vector>
 #include "noise.h"
 #include <iostream>
 #include <cstring> // memset
@@ -361,7 +362,6 @@ Noise::Noise(const NoiseParams *np_, s32 seed, u32 sx, u32 sy, u32 sz)
 
 Noise::~Noise()
 {
-	delete[] gradient_buf;
 	delete[] persist_buf;
 	delete[] noise_buf;
 	delete[] result;
@@ -380,14 +380,12 @@ void Noise::allocBuffers()
 	this->noise_buf = NULL;
 	resizeNoiseBuf(sz > 1);
 
-	delete[] gradient_buf;
 	delete[] persist_buf;
 	delete[] result;
 
 	try {
 		size_t bufsize = sx * sy * sz;
 		this->persist_buf  = NULL;
-		this->gradient_buf = new float[bufsize];
 		this->result       = new float[bufsize];
 	} catch (std::bad_alloc &e) {
 		throw InvalidNoiseParamsException();
@@ -464,178 +462,108 @@ void Noise::resizeNoiseBuf(bool is3d)
 }
 
 
-/*
- * NB:  This algorithm is not optimal in terms of space complexity.  The entire
- * integer lattice of noise points could be done as 2 lines instead, and for 3D,
- * 2 lines + 2 planes.
- * However, this would require the noise calls to be interposed with the
- * interpolation loops, which may trash the icache, leading to lower overall
- * performance.
- * Another optimization that could save half as many noise calls is to carry over
- * values from the previous noise lattice as midpoints in the new lattice for the
- * next octave.
- */
-#define idx(x, y) ((y) * nlx + (x))
-void Noise::gradientMap2D(
-		float x, float y,
-		float step_x, float step_y,
-		s32 seed)
+// Lattice cells of the steps along one axis and the positions inside them
+struct NoiseAxis
 {
-	float v00, v01, v10, v11, u, v, orig_u;
-	u32 index, i, j, noisex, noisey;
-	u32 nlx, nly;
-	s32 x0, y0;
+	std::vector<u32> cell;
+	std::vector<float> pos;
 
-	bool eased = np.flags & (NOISE_FLAG_DEFAULTS | NOISE_FLAG_EASED);
-	x0 = std::floor(x);
-	y0 = std::floor(y);
-	u = x - (float)x0;
-	v = y - (float)y0;
-	orig_u = u;
-
-	//calculate noise point lattice
-	nlx = (u32)(u + sx * step_x) + 2;
-	nly = (u32)(v + sy * step_y) + 2;
-	index = 0;
-	for (j = 0; j != nly; j++)
-		for (i = 0; i != nlx; i++)
-			noise_buf[index++] = noise2d(x0 + i, y0 + j, seed);
-
-	//calculate interpolations
-	index  = 0;
-	noisey = 0;
-	for (j = 0; j != sy; j++) {
-		v00 = noise_buf[idx(0, noisey)];
-		v10 = noise_buf[idx(1, noisey)];
-		v01 = noise_buf[idx(0, noisey + 1)];
-		v11 = noise_buf[idx(1, noisey + 1)];
-
-		u = orig_u;
-		noisex = 0;
-		for (i = 0; i != sx; i++) {
-			gradient_buf[index++] =
-				biLinearInterpolation(v00, v10, v01, v11, u, v, eased);
-
-			u += step_x;
-			if (u >= 1.0) {
-				u -= 1.0;
-				noisex++;
-				v00 = v10;
-				v01 = v11;
-				v10 = noise_buf[idx(noisex + 1, noisey)];
-				v11 = noise_buf[idx(noisex + 1, noisey + 1)];
+	NoiseAxis(float t, float step, u32 size, bool eased) : cell(size), pos(size)
+	{
+		u32 c = 0;
+		for (u32 i = 0; i != size; i++) {
+			cell[i] = c;
+			pos[i] = eased ? easeCurve(t) : t;
+			t += step;
+			if (t >= 1.0) {
+				t -= 1.0;
+				c++;
 			}
-		}
-
-		v += step_y;
-		if (v >= 1.0) {
-			v -= 1.0;
-			noisey++;
 		}
 	}
-}
-#undef idx
+};
 
 
-#define idx(x, y, z) ((z) * nly * nlx + (y) * nlx + (x))
-void Noise::gradientMap3D(
-		float x, float y, float z,
-		float step_x, float step_y, float step_z,
-		s32 seed)
+// Calls out(i, a, b, t) for each step, a and b are the lattice layers around it
+template <typename Layer, typename Out>
+static void interpolateAxis(const NoiseAxis &axis, u32 size, Layer &&layer, Out &&out)
 {
-	float v000, v010, v100, v110;
-	float v001, v011, v101, v111;
-	float u, v, w, orig_u, orig_v;
-	u32 index, i, j, k, noisex, noisey, noisez;
-	u32 nlx, nly, nlz;
-	s32 x0, y0, z0;
-
-	bool eased = np.flags & NOISE_FLAG_EASED;
-
-	x0 = std::floor(x);
-	y0 = std::floor(y);
-	z0 = std::floor(z);
-	u = x - (float)x0;
-	v = y - (float)y0;
-	w = z - (float)z0;
-	orig_u = u;
-	orig_v = v;
-
-	//calculate noise point lattice
-	nlx = (u32)(u + sx * step_x) + 2;
-	nly = (u32)(v + sy * step_y) + 2;
-	nlz = (u32)(w + sz * step_z) + 2;
-	index = 0;
-	for (k = 0; k != nlz; k++)
-		for (j = 0; j != nly; j++)
-			for (i = 0; i != nlx; i++)
-				noise_buf[index++] = noise3d(x0 + i, y0 + j, z0 + k, seed);
-
-	//calculate interpolations
-	index  = 0;
-	noisey = 0;
-	noisez = 0;
-	for (k = 0; k != sz; k++) {
-		v = orig_v;
-		noisey = 0;
-		for (j = 0; j != sy; j++) {
-			v000 = noise_buf[idx(0, noisey,     noisez)];
-			v100 = noise_buf[idx(1, noisey,     noisez)];
-			v010 = noise_buf[idx(0, noisey + 1, noisez)];
-			v110 = noise_buf[idx(1, noisey + 1, noisez)];
-			v001 = noise_buf[idx(0, noisey,     noisez + 1)];
-			v101 = noise_buf[idx(1, noisey,     noisez + 1)];
-			v011 = noise_buf[idx(0, noisey + 1, noisez + 1)];
-			v111 = noise_buf[idx(1, noisey + 1, noisez + 1)];
-
-			u = orig_u;
-			noisex = 0;
-			for (i = 0; i != sx; i++) {
-				gradient_buf[index++] = triLinearInterpolation(
-					v000, v100, v010, v110,
-					v001, v101, v011, v111,
-					u, v, w,
-					eased);
-
-				u += step_x;
-				if (u >= 1.0) {
-					u -= 1.0;
-					noisex++;
-					v000 = v100;
-					v010 = v110;
-					v100 = noise_buf[idx(noisex + 1, noisey,     noisez)];
-					v110 = noise_buf[idx(noisex + 1, noisey + 1, noisez)];
-					v001 = v101;
-					v011 = v111;
-					v101 = noise_buf[idx(noisex + 1, noisey,     noisez + 1)];
-					v111 = noise_buf[idx(noisex + 1, noisey + 1, noisez + 1)];
-				}
-			}
-
-			v += step_y;
-			if (v >= 1.0) {
-				v -= 1.0;
-				noisey++;
-			}
+	std::vector<float> a(size), b(size);
+	u32 cell = 0;
+	layer(0, a.data());
+	layer(1, b.data());
+	for (u32 i = 0; i != axis.cell.size(); i++) {
+		if (axis.cell[i] != cell) {
+			cell = axis.cell[i];
+			a.swap(b);
+			layer(cell + 1, b.data());
 		}
-
-		w += step_z;
-		if (w >= 1.0) {
-			w -= 1.0;
-			noisez++;
-		}
+		out(i, a.data(), b.data(), axis.pos[i]);
 	}
 }
-#undef idx
 
 
-float *Noise::perlinMap2D(float x, float y, float *persistence_map)
+void Noise::addOctave(v3f pos, v3f step, s32 seed, float g, bool is3d,
+	const float *persistence_map)
+{
+	const bool eased = np.flags & (is3d ? NOISE_FLAG_EASED :
+			NOISE_FLAG_DEFAULTS | NOISE_FLAG_EASED);
+	const s32 x0 = std::floor(pos.X);
+	const s32 y0 = std::floor(pos.Y);
+	const s32 z0 = std::floor(pos.Z);
+	const NoiseAxis ax(pos.X - (float)x0, step.X, sx, eased);
+	const NoiseAxis ay(pos.Y - (float)y0, step.Y, sy, eased);
+	const NoiseAxis az(pos.Z - (float)z0, step.Z, is3d ? sz : 1, eased);
+
+	//calculate noise point lattice
+	const u32 nlx = ax.cell.back() + 2;
+	const u32 nly = ay.cell.back() + 2;
+	const u32 nlz = is3d ? az.cell.back() + 2 : 1;
+	for (u32 k = 0; k != nlz; k++)
+	for (u32 j = 0; j != nly; j++) {
+		float *row = &noise_buf[(k * nly + j) * nlx];
+		for (u32 i = 0; i != nlx; i++)
+			row[i] = is3d ? noise3d(x0 + i, y0 + j, z0 + k, seed) :
+					noise2d(x0 + i, y0 + j, seed);
+	}
+
+	auto stretchRow = [&] (u32 k, u32 j, float *row) {
+		const float *lattice = &noise_buf[(k * nly + j) * nlx];
+		for (u32 i = 0; i != sx; i++) {
+			const float *v = lattice + ax.cell[i];
+			row[i] = linearInterpolation(v[0], v[1], ax.pos[i]);
+		}
+	};
+
+	if (!is3d) {
+		interpolateAxis(ay, sx, [&] (u32 j, float *row) {
+			stretchRow(0, j, row);
+		}, [&] (u32 j, const float *a, const float *b, float t) {
+			updateResults(g, persistence_map, a, b, t, j * sx, sx);
+		});
+		return;
+	}
+
+	interpolateAxis(az, sx * sy, [&] (u32 k, float *layer) {
+		interpolateAxis(ay, sx, [&] (u32 j, float *row) {
+			stretchRow(k, j, row);
+		}, [&] (u32 j, const float *a, const float *b, float t) {
+			float *row = layer + j * sx;
+			for (u32 i = 0; i != sx; i++)
+				row[i] = linearInterpolation(a[i], b[i], t);
+		});
+	}, [&] (u32 k, const float *a, const float *b, float t) {
+		updateResults(g, persistence_map, a, b, t, k * sx * sy, sx * sy);
+	});
+}
+
+
+float *Noise::perlinMap(v3f pos, bool is3d, const float *persistence_map)
 {
 	float f = 1.0, g = 1.0;
-	size_t bufsize = sx * sy;
+	size_t bufsize = sx * sy * (is3d ? sz : 1);
 
-	x /= np.spread.X;
-	y /= np.spread.Y;
+	pos /= np.spread;
 
 	memset(result, 0, sizeof(float) * bufsize);
 
@@ -647,11 +575,8 @@ float *Noise::perlinMap2D(float x, float y, float *persistence_map)
 	}
 
 	for (size_t oct = 0; oct < np.octaves; oct++) {
-		gradientMap2D(x * f, y * f,
-			f / np.spread.X, f / np.spread.Y,
-			seed + np.seed + oct);
-
-		updateResults(g, persist_buf, persistence_map, bufsize);
+		addOctave(pos * f, v3f(f) / np.spread, seed + np.seed + oct, g, is3d,
+			persistence_map);
 
 		f *= np.lacunarity;
 		g *= np.persist;
@@ -666,68 +591,23 @@ float *Noise::perlinMap2D(float x, float y, float *persistence_map)
 }
 
 
-float *Noise::perlinMap3D(float x, float y, float z, float *persistence_map)
+void Noise::updateResults(float g, const float *persistence_map,
+	const float *a, const float *b, float t, size_t offset, size_t size)
 {
-	float f = 1.0, g = 1.0;
-	size_t bufsize = sx * sy * sz;
+	float *out = result + offset;
+	float *gmap = persistence_map ? persist_buf + offset : nullptr;
+	const bool absvalue = np.flags & NOISE_FLAG_ABSVALUE;
 
-	x /= np.spread.X;
-	y /= np.spread.Y;
-	z /= np.spread.Z;
-
-	memset(result, 0, sizeof(float) * bufsize);
-
-	if (persistence_map) {
-		if (!persist_buf)
-			persist_buf = new float[bufsize];
-		for (size_t i = 0; i != bufsize; i++)
-			persist_buf[i] = 1.0;
-	}
-
-	for (size_t oct = 0; oct < np.octaves; oct++) {
-		gradientMap3D(x * f, y * f, z * f,
-			f / np.spread.X, f / np.spread.Y, f / np.spread.Z,
-			seed + np.seed + oct);
-
-		updateResults(g, persist_buf, persistence_map, bufsize);
-
-		f *= np.lacunarity;
-		g *= np.persist;
-	}
-
-	if (std::fabs(np.offset - 0.f) > 0.00001 || std::fabs(np.scale - 1.f) > 0.00001) {
-		for (size_t i = 0; i != bufsize; i++)
-			result[i] = result[i] * np.scale + np.offset;
-	}
-
-	return result;
-}
-
-
-void Noise::updateResults(float g, float *gmap,
-	const float *persistence_map, size_t bufsize)
-{
-	// This looks very ugly, but it is 50-70% faster than having
-	// conditional statements inside the loop
-	if (np.flags & NOISE_FLAG_ABSVALUE) {
+	// The compiler makes a loop of its own for each case
+	for (size_t i = 0; i != size; i++) {
+		float value = linearInterpolation(a[i], b[i], t);
+		if (absvalue)
+			value = std::fabs(value);
 		if (persistence_map) {
-			for (size_t i = 0; i != bufsize; i++) {
-				result[i] += gmap[i] * std::fabs(gradient_buf[i]);
-				gmap[i] *= persistence_map[i];
-			}
+			out[i] += gmap[i] * value;
+			gmap[i] *= persistence_map[offset + i];
 		} else {
-			for (size_t i = 0; i != bufsize; i++)
-				result[i] += g * std::fabs(gradient_buf[i]);
-		}
-	} else {
-		if (persistence_map) {
-			for (size_t i = 0; i != bufsize; i++) {
-				result[i] += gmap[i] * gradient_buf[i];
-				gmap[i] *= persistence_map[i];
-			}
-		} else {
-			for (size_t i = 0; i != bufsize; i++)
-				result[i] += g * gradient_buf[i];
+			out[i] += g * value;
 		}
 	}
 }
