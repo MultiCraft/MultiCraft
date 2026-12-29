@@ -753,15 +753,19 @@ SharedBuffer<u8> MapNode::serializeBulk(int version,
 
 	SharedBuffer<u8> databuf(nodecount * (content_width + params_width));
 
-	u32 start1 = content_width * nodecount;
-	u32 start2 = (content_width + 1) * nodecount;
+	// Writing to the buffer linearly is faster
+	u8 *p = &databuf[0];
+	for (u32 i = 0; i < nodecount; i++, p += 2)
+		writeU16(p, nodes[i].param0);
 
-	// Serialize content
-	for (u32 i = 0; i < nodecount; i++) {
-		writeU16(&databuf[i * 2], nodes[i].param0);
-		writeU8(&databuf[start1 + i], nodes[i].param1);
-		writeU8(&databuf[start2 + i], nodes[i].param2);
+	// Whole little-endian nodes: Clang on x86 is slow at picking single bytes
+	for (u32 i = 0; i < nodecount; i++, p++) {
+		u32 node;
+		memcpy(&node, &nodes[i], sizeof(node));
+		writeU8(p, node >> 16);
+		writeU8(p + nodecount, node >> 24);
 	}
+
 	return databuf;
 }
 
