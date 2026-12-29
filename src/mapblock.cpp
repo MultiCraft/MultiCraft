@@ -184,6 +184,14 @@ std::string MapBlock::getModifiedReasonString()
 }
 
 
+// Clang on x86 is slow at reading the fields of many nodes
+static inline u32 wholeNode(const MapNode &n)
+{
+	u32 whole;
+	memcpy(&whole, &n, sizeof(whole));
+	return whole;
+}
+
 void MapBlock::pack()
 {
 	if (!data)
@@ -225,8 +233,22 @@ void MapBlock::pack()
 void MapBlock::unpackNodes()
 {
 	MapNode *nodes = new MapNode[nodecount];
-	for (u32 i = 0; i < nodecount; i++)
-		nodes[i] = m_palette[m_numbers[i]];
+	const MapNode *palette = m_palette.data();
+	for (u32 i = 0; i < nodecount; i += MAP_BLOCKSIZE) {
+		const u8 *numbers = &m_numbers[i];
+		u64 halves[2];
+		static_assert(sizeof(halves) == MAP_BLOCKSIZE);
+		memcpy(halves, numbers, sizeof(halves));
+		// Most rows are of one node
+		if (halves[0] == halves[1] && halves[0] == numbers[0] * 0x0101010101010101ULL) {
+			const u32 whole = wholeNode(palette[numbers[0]]);
+			for (u32 x = 0; x < MAP_BLOCKSIZE; x++)
+				memcpy(&nodes[i + x], &whole, sizeof(whole));
+		} else {
+			for (u32 x = 0; x < MAP_BLOCKSIZE; x++)
+				nodes[i + x] = palette[numbers[x]];
+		}
+	}
 	MutexAutoLock lock(m_pack_mutex);
 	data = nodes;
 	m_numbers.reset();
@@ -270,6 +292,24 @@ void MapBlock::copyFrom(VoxelManipulator &dst)
 			getPosRelative(), data_size);
 }
 
+static bool isOnlyAir(const MapNode *nodes, u32 count)
+{
+	u32 i = 0;
+	for (; i + MAP_BLOCKSIZE <= count; i += MAP_BLOCKSIZE) {
+		u32 other = 0;
+		for (u32 x = 0; x < MAP_BLOCKSIZE; x++)
+			other |= wholeNode(nodes[i + x]) ^ CONTENT_AIR;
+		// The content of a little-endian node
+		if (other & 0xFFFF)
+			return false;
+	}
+	for (; i < count; i++) {
+		if (nodes[i].getContent() != CONTENT_AIR)
+			return false;
+	}
+	return true;
+}
+
 void MapBlock::actuallyUpdateDayNightDiff()
 {
 	const NodeDefManager *nodemgr = m_gamedef->ndef();
@@ -284,39 +324,34 @@ void MapBlock::actuallyUpdateDayNightDiff()
 
 	bool differs = false;
 
+	// The palette of a packed block has each of its nodes
+	const MapNode *nodes = data ? data : m_palette.data();
+	const u32 count = data ? nodecount : m_palette.size();
+
 	/*
 		Check if any lighting value differs
 	*/
 
-	MapNode previous_n(CONTENT_IGNORE);
-	for (u32 i = 0; i < nodecount; i++) {
-		MapNode n = node(i);
+	u32 previous = wholeNode(MapNode(CONTENT_IGNORE));
+	for (u32 i = 0; i < count; i++) {
+		const u32 whole = wholeNode(nodes[i]);
 
 		// If node is identical to previous node, don't verify if it differs
-		if (n == previous_n)
+		if (whole == previous)
 			continue;
 
-		differs = !n.isLightDayNightEq(nodemgr);
+		differs = !nodes[i].isLightDayNightEq(nodemgr);
 		if (differs)
 			break;
-		previous_n = n;
+		previous = whole;
 	}
 
 	/*
 		If some lighting values differ, check if the whole thing is
 		just air. If it is just air, differs = false
 	*/
-	if (differs) {
-		bool only_air = true;
-		for (u32 i = 0; i < nodecount; i++) {
-			if (node(i).getContent() != CONTENT_AIR) {
-				only_air = false;
-				break;
-			}
-		}
-		if (only_air)
-			differs = false;
-	}
+	if (differs && isOnlyAir(nodes, count))
+		differs = false;
 
 	// Set member variable
 	m_day_night_differs = differs;
