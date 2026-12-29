@@ -6,7 +6,7 @@ plugins {
 
 extra.apply {
 	set("versionMajor", 2)		// Version Major
-	set("versionMinor", 1)		// Version Minor
+	set("versionMinor", 2)		// Version Minor
 	set("versionPatch", 0)		// Version Patch
 	set("versionExtra", "")		// Version Extra
 	set("versionCode", 200)		// Android Version Code
