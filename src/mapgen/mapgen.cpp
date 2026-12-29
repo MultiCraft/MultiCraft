@@ -537,11 +537,35 @@ void Mapgen::propagateSunlight(v3s16 nmin, v3s16 nmax, bool propagate_shadow)
 }
 
 
+// These read 8 nodes in a row whole, so the compiler can vectorize the loops
+static bool isRowEqual(const MapNode *row)
+{
+	u32 nodes[8], other = 0;
+	memcpy(nodes, row, sizeof(nodes));
+	for (u32 node : nodes)
+		other |= node ^ nodes[0];
+	return !other;
+}
+
+static bool isSunAround(const MapNode *row, s32 ystride, s32 zstride)
+{
+	u32 nodes[8], light = ~0u;
+	for (s32 offset : {-1, 1, -ystride, ystride, -zstride, zstride}) {
+		memcpy(nodes, row + offset, sizeof(nodes));
+		for (u32 node : nodes)
+			light &= node;
+	}
+	// param1 of 14 or 15
+	return (light >> 16 & 0x0E) == 0x0E;
+}
+
+
 void Mapgen::spreadLight(const v3s16 &nmin, const v3s16 &nmax)
 {
 	//TimeTaker t("spreadLight");
 	std::queue<std::pair<v3s16, u8>> queue;
 	VoxelArea a(nmin, nmax);
+	const v3s16 &em = vm->m_area.getExtent();
 
 	// Neighboring nodes are mostly the same, remember the last one
 	content_t last_c = CONTENT_IGNORE;
@@ -550,6 +574,8 @@ void Mapgen::spreadLight(const v3s16 &nmin, const v3s16 &nmax)
 
 	for (int z = a.MinEdge.Z; z <= a.MaxEdge.Z; z++) {
 		for (int y = a.MinEdge.Y; y <= a.MaxEdge.Y; y++) {
+			const bool is_inside = y > a.MinEdge.Y && y < a.MaxEdge.Y &&
+					z > a.MinEdge.Z && z < a.MaxEdge.Z;
 			u32 i = vm->m_area.index(a.MinEdge.X, y, z);
 			for (int x = a.MinEdge.X; x <= a.MaxEdge.X; x++, i++) {
 				MapNode &n = vm->m_data[i];
@@ -560,6 +586,18 @@ void Mapgen::spreadLight(const v3s16 &nmin, const v3s16 &nmax)
 					light_produced = cf.light_source;
 					last_c = c;
 				}
+
+				// Skip 8 equal nodes at once if they have no light to spread
+				const bool is_dark = !light_propagates || (!n.param1 && !light_produced);
+				const bool is_sun = n.param1 == LIGHT_SUN && !light_produced &&
+						is_inside && x > a.MinEdge.X;
+				if ((is_dark || is_sun) && x + 8 <= a.MaxEdge.X &&
+						isRowEqual(&n) && (is_dark || isSunAround(&n, em.X, (s32)em.X * em.Y))) {
+					x += 7;
+					i += 7;
+					continue;
+				}
+
 				if (!light_propagates)
 					continue;
 
