@@ -506,6 +506,7 @@ void TestUtilities::testEulerConversion()
 	// Compare to Irrlicht's results. To be comparable, the
 	// angles must come in a different order and the matrix
 	// elements to compare are different too.
+#ifndef SERVER
 	m2.setRotationRadians(v3f(v1.Z, v1.X, v1.Y));
 	UASSERT(within(M1[0], M2[5], tolL));
 	UASSERT(within(M1[1], M2[6], tolL));
@@ -518,6 +519,7 @@ void TestUtilities::testEulerConversion()
 	UASSERT(within(M1[8], M2[1], tolL));
 	UASSERT(within(M1[9], M2[2], tolL));
 	UASSERT(within(M1[10], M2[0], tolL));
+#endif
 
 	// Check that Eulers that produce near gimbal-lock still round-trip
 	UASSERT(roundTripsDeg(v3f(89.9999f, 17.f, 0.f), tolH));

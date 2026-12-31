@@ -20,7 +20,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #pragma once
 
-#include "IrrCompileConfig.h"
+#include "irrlichttypes.h"
 
 #include <cassert>
 #ifdef _IRR_COMPILE_WITH_SDL_DEVICE_

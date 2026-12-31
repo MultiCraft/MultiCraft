@@ -853,7 +853,7 @@ bool takeChatTranslatable(int &line_index)
 	return line_index >= 0;
 }
 #endif
-#if defined(__MACH__) && defined(__APPLE__) && !defined(__IOS__)
+#if defined(__MACH__) && defined(__APPLE__) && !defined(__IOS__) && !defined(SERVER)
 
 void showCharacterPalette(const core::rect<s32> &button)
 {

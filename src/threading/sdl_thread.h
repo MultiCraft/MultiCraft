@@ -26,7 +26,7 @@ DEALINGS IN THE SOFTWARE.
 
 #pragma once
 
-#include "IrrCompileConfig.h"
+#include "irrlichttypes.h"
 
 #ifdef _IRR_COMPILE_WITH_SDL_DEVICE_
 

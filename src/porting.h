@@ -31,9 +31,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 		// because those might include sdkddkver.h which defines _WIN32_WINNT if not already set
 #endif
 
+#include <cstring>
 #include <string>
 #include <vector>
+#ifndef SERVER
 #include "irrlicht.h"
+#endif
 #include "irrlichttypes.h" // u32
 #include "irrlichttypes_extrabloated.h"
 #include "debug.h"
@@ -406,7 +409,7 @@ s32 getKeyboardTop();
 //! The height of the field's box for the console's line height [pixels]
 s32 getConsoleFieldHeight(s32 line_height);
 #endif
-#if defined(__MACH__) && defined(__APPLE__) && !defined(__IOS__)
+#if defined(__MACH__) && defined(__APPLE__) && !defined(__IOS__) && !defined(SERVER)
 
 /**
  * Opens the system emoji and symbols picker at the button, in pixels, or where the text input is

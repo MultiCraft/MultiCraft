@@ -46,6 +46,8 @@ TerminalChatConsole g_term_console;
 #include <ncurses/curses.h>
 #endif
 
+#define KEY_TAB '\t'
+
 // Some functions to make drawing etc position independent
 static bool reformat_backend(ChatBackend *backend, int rows, int cols)
 {

@@ -19,8 +19,6 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #pragma once
 
-#include "IrrCompileConfig.h"
-
 #include "chat.h"
 #ifdef _IRR_COMPILE_WITH_SDL_DEVICE_
 #include "threading/sdl_thread.h"

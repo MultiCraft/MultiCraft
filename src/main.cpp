@@ -20,7 +20,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <memory>
 
 #include "irrlichttypes.h" // must be included before anything irrlicht, see comment in the file
+#ifndef SERVER
 #include "irrlicht.h" // createDevice
+#endif
 #include "irrlichttypes_extrabloated.h"
 #include "benchmark/benchmark.h"
 #include "chat_interface.h"
