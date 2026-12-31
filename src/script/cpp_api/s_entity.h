@@ -35,7 +35,8 @@ public:
 			const std::string &staticdata, u32 dtime_s);
 	void luaentity_Deactivate(u16 id, bool removal);
 	void luaentity_Remove(u16 id);
-	std::string luaentity_GetStaticdata(u16 id);
+	// Returns fallback if get_staticdata fails
+	std::string luaentity_GetStaticdata(u16 id, const std::string &fallback);
 	void luaentity_GetProperties(u16 id,
 			ServerActiveObject *self, ObjectProperties *prop);
 	void luaentity_Step(u16 id, float dtime,

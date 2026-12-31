@@ -153,7 +153,7 @@ void ScriptApiEntity::luaentity_Remove(u16 id)
 	lua_pop(L, 2); // pop luaentities, core
 }
 
-std::string ScriptApiEntity::luaentity_GetStaticdata(u16 id)
+std::string ScriptApiEntity::luaentity_GetStaticdata(u16 id, const std::string &fallback)
 {
 	SCRIPTAPI_PRECHECKHEADER
 
@@ -181,6 +181,7 @@ std::string ScriptApiEntity::luaentity_GetStaticdata(u16 id)
 		getServer()->setAsyncFatalError(
 				std::string("get_staticdata: ") + e.what() + "\n"
 				+ script_get_backtrace(L));
+		return fallback;
 	}
 
 	lua_remove(L, object);

@@ -290,7 +290,7 @@ void LuaEntitySAO::getStaticData(std::string *result) const
 	// state
 	if(m_registered){
 		std::string state = m_env->getScriptIface()->
-			luaentity_GetStaticdata(m_id);
+			luaentity_GetStaticdata(m_id, m_init_state);
 		os<<serializeString32(state);
 	} else {
 		os<<serializeString32(m_init_state);
